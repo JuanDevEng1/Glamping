@@ -39,7 +39,6 @@ export default async function Reservas() {
         horaCheckin: config.horaCheckin,
         horaCheckout: config.horaCheckout,
         minutosHold: config.minutosHold,
-        montoDeposito: config.montoDeposito,
       }}
       tiposDocumento={TIPOS_DOCUMENTO}
       trm={trm}

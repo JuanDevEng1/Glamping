@@ -101,9 +101,6 @@ const MENSAJES: Record<string, string> = {
     "No pudimos conectar con Openpay. Si ves el cargo en tu cuenta, escríbenos por WhatsApp con tu código.",
   demasiadas_peticiones:
     "Hiciste muchos intentos seguidos. Espera unos minutos y vuelve a intentarlo.",
-  falta_deposito: "Primero autoriza el depósito de garantía con tu tarjeta.",
-  ya_existe: "Tu depósito ya está autorizado. Continúa con el pago.",
-  sin_deposito: "Esta reserva no necesita depósito de garantía.",
 };
 
 const mensajeDe = (error: string) => MENSAJES[error] ?? MENSAJES.datos_invalidos!;

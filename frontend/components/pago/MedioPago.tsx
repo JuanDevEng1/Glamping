@@ -1,8 +1,7 @@
 "use client";
 
 // Elección de pasarela: Openpay (pesos colombianos, tarjeta o PSE) o PayPal (dólares).
-// Si solo una está configurada, o `fijo` la elige (el depósito ya se autorizó con ella), se
-// muestra directamente sin selector.
+// Si solo una está configurada, se muestra directamente sin selector.
 import { useId, useState } from "react";
 
 type Opcion = "openpay" | "paypal";
@@ -18,17 +17,14 @@ const TEXTOS: Record<Opcion, { titulo: string; detalle: string }> = {
 export function MedioPago({
   openpay,
   paypal,
-  fijo = null,
 }: {
   /** Contenido de cada medio, o null si no está disponible. */
   openpay: React.ReactNode | null;
   paypal: React.ReactNode | null;
-  /** Pasarela obligatoria: el pago va por la misma del depósito. */
-  fijo?: Opcion | null;
 }) {
   const nombre = useId();
   const disponibles = (["openpay", "paypal"] as const).filter(
-    (o) => (o === "openpay" ? openpay : paypal) && (!fijo || o === fijo),
+    (o) => (o === "openpay" ? openpay : paypal),
   );
   const [elegido, setElegido] = useState<Opcion>(disponibles[0] ?? "openpay");
   if (disponibles.length === 0) return null;

@@ -11,21 +11,10 @@
 //   authentication is supported"; evento `verification` con `verification_code`; payload
 //   { type, event_date, transaction }; reintenta hasta recibir 200.
 // Verificado en sandbox el 2026-11-05 (no está en la referencia pública de Colombia):
-// - `capture: false` crea una preautorización en estado `in_progress`.
-// - POST /charges/{id}/capture { amount } la confirma, también por un monto menor → `completed`.
-// - POST /charges/{id}/refund sobre una preautorización la libera → `cancelled`.
-// - El dashboard muestra "Confirmar" y "Reembolsar" en una preautorización pendiente.
 // - POST /charges con method bank_account responde 1001: PSE va por /pse.
 // - Ningún cargo de prueba pidió 3D Secure.
 import { createHash, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-
-/**
- * Días que el banco mantiene una preautorización de Openpay. TODO(cliente): confirmarlo con
- * Openpay Colombia. 7 es la cifra de la documentación del plugin oficial de Openpay para
- * Magento 2 (ramas de Colombia), no de la API: si no se confirma en 7 días, se libera.
- */
-export const DIAS_VIGENCIA_PREAUTORIZACION = 7;
 
 function config() {
   const merchantId = process.env.OPENPAY_MERCHANT_ID;
@@ -96,7 +85,7 @@ async function llamar(metodo: "GET" | "POST", ruta: string, cuerpo?: unknown) {
 const esquemaCargo = z
   .object({
     id: z.string(),
-    /** in_progress (preautorizado o PSE en curso), completed, cancelled, failed, charge_pending… */
+    /** in_progress (PSE en curso), completed, cancelled, failed, charge_pending… */
     status: z.string(),
     amount: z.number(),
     currency: z.string(),
@@ -120,10 +109,7 @@ function cliente(c: ClienteCargo) {
   };
 }
 
-/**
- * Cargo con tarjeta tokenizada en el navegador. Con `capturar: false` solo aparta el dinero
- * (depósito de garantía); el admin lo confirma o lo reembolsa desde el dashboard.
- */
+/** Cargo con tarjeta tokenizada en el navegador, capturado de inmediato. */
 export async function crearCargoTarjeta(datos: {
   token: string;
   deviceSessionId: string;
@@ -131,7 +117,6 @@ export async function crearCargoTarjeta(datos: {
   descripcion: string;
   ordenId: string;
   cliente: ClienteCargo;
-  capturar: boolean;
 }) {
   return esquemaCargo.parse(
     await llamar("POST", "/charges", {
@@ -145,7 +130,7 @@ export async function crearCargoTarjeta(datos: {
       order_id: datos.ordenId,
       device_session_id: datos.deviceSessionId,
       customer: cliente(datos.cliente),
-      capture: datos.capturar,
+      capture: true,
     }),
   );
 }
@@ -177,18 +162,6 @@ export async function crearCargoPse(datos: {
 
 export async function obtenerCargo(id: string) {
   return esquemaCargo.parse(await llamar("GET", `/charges/${encodeURIComponent(id)}`));
-}
-
-/**
- * Libera una preautorización sin cobrarla («Devolver un cargo» sobre un cargo con capture=false;
- * verificado en sandbox: queda `cancelled`). Se usa con el depósito de una reserva que no se pagó.
- */
-export async function liberarPreautorizacion(id: string) {
-  return esquemaCargo.parse(
-    await llamar("POST", `/charges/${encodeURIComponent(id)}/refund`, {
-      description: "Depósito de garantía liberado: la reserva no se completó",
-    }),
-  );
 }
 
 // ---------------------------------------------------------------------------

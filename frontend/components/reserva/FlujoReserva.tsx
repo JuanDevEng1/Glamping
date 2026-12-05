@@ -96,7 +96,6 @@ type Datos = {
   contactoEmergencia: string;
   telefonoEmergencia: string;
   aceptaTerminos: boolean;
-  aceptaMarketing: boolean;
 };
 
 const datosIniciales: Datos = {
@@ -111,8 +110,7 @@ const datosIniciales: Datos = {
   alergias: "",
   contactoEmergencia: "",
   telefonoEmergencia: "",
-  aceptaTerminos: false,
-  aceptaMarketing: false,
+  aceptaTerminos: false
 };
 
 type Errores = Record<string, string[] | undefined>;
@@ -177,13 +175,12 @@ export function PasosReserva({ actual, onIr }: { actual: number; onIr?: (paso: n
           const paso = i + 1;
           const hecho = paso < actual;
           const activo = paso === actual;
-          const circulo = `inline-flex size-8 shrink-0 items-center justify-center rounded-full text-small font-medium ${
-            activo
-              ? "bg-verde text-crema"
-              : hecho
-                ? "bg-verde-tinte text-verde"
-                : "border border-niebla text-cafe"
-          }`;
+          const circulo = `inline-flex size-8 shrink-0 items-center justify-center rounded-full text-small font-medium ${activo
+            ? "bg-verde text-crema"
+            : hecho
+              ? "bg-verde-tinte text-verde"
+              : "border border-niebla text-cafe"
+            }`;
           const contenido = (
             <>
               <span className={circulo} aria-hidden>
@@ -490,8 +487,7 @@ function Resumen({
 }
 
 export const claseCampo = (error: boolean) =>
-  `h-12 w-full rounded-card border bg-blanco px-4 text-base text-cafe outline-none focus:border-verde focus:ring-2 focus:ring-verde/20 ${
-    error ? "border-terracota-oscuro" : "border-niebla"
+  `h-12 w-full rounded-card border bg-blanco px-4 text-base text-cafe outline-none focus:border-verde focus:ring-2 focus:ring-verde/20 ${error ? "border-terracota-oscuro" : "border-niebla"
   }`;
 
 export function Campo({
@@ -662,11 +658,10 @@ function TarjetaCabalgata({
                 return (
                   <label
                     key={c.slug}
-                    className={`flex flex-col gap-1 rounded-card border-[1.5px] p-4 text-small ${
-                      sinCupo
-                        ? "border-niebla opacity-50"
-                        : "cursor-pointer border-niebla has-[:checked]:border-verde has-[:checked]:bg-verde-tinte"
-                    }`}
+                    className={`flex flex-col gap-1 rounded-card border-[1.5px] p-4 text-small ${sinCupo
+                      ? "border-niebla opacity-50"
+                      : "cursor-pointer border-niebla has-[:checked]:border-verde has-[:checked]:bg-verde-tinte"
+                      }`}
                   >
                     <span className="flex items-start gap-2">
                       <input
@@ -720,11 +715,10 @@ function TarjetaCabalgata({
                 {dia.turnos.map((t) => (
                   <label
                     key={t.turno}
-                    className={`inline-flex h-11 items-center gap-2 rounded-full border-[1.5px] px-4 text-small ${
-                      t.alcanza
-                        ? "cursor-pointer border-verde text-verde"
-                        : "border-niebla opacity-50"
-                    } has-[:checked]:bg-verde has-[:checked]:text-crema`}
+                    className={`inline-flex h-11 items-center gap-2 rounded-full border-[1.5px] px-4 text-small ${t.alcanza
+                      ? "cursor-pointer border-verde text-verde"
+                      : "border-niebla opacity-50"
+                      } has-[:checked]:bg-verde has-[:checked]:text-crema`}
                   >
                     <input
                       type="radio"
@@ -1569,20 +1563,6 @@ export function FlujoReserva({
                       </p>
                     )}
                   </div>
-                  <label className="flex items-start gap-3">
-                    <input
-                      type="checkbox"
-                      checked={datos.aceptaMarketing}
-                      onChange={(e) => actualizar("aceptaMarketing", e.target.checked)}
-                      className="mt-1 size-5 shrink-0 accent-verde"
-                    />
-                    <span>
-                      Quiero recibir novedades y tarifas especiales por correo.{" "}
-                      <span className="text-small">
-                        (Opcional, puedes darte de baja cuando quieras.)
-                      </span>
-                    </span>
-                  </label>
                 </div>
 
                 {aviso && <Aviso>{aviso}</Aviso>}

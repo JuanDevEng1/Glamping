@@ -2,13 +2,13 @@
 // TODO(cliente): confirmar número de WhatsApp, correo e Instagram antes de publicar.
 // RNT: certificado de la Cámara de Comercio de Manizales, vence el 31 de marzo de 2027.
 export const sitio = {
-  nombre: "Lauburu Glamping",
-  descriptiva: "GLAMPING · MANIZALES",
-  direccion: "Vereda Cuchilla del Salado, Manizales, Caldas",
-  whatsapp: "570000000000", // formato internacional sin "+" ni espacios
-  correo: "lauburuglamping@gmail.com",
-  instagram: "https://www.instagram.com/",
   rnt: "307689",
+  whatsapp: "573115806767",
+  nombre: "Lauburu Glamping",
+  correo: "lauburuglamping@gmail.com",
+  descriptiva: "GLAMPING · MANIZALES",
+  instagram: "https://www.instagram.com/lauburuglamping/",
+  direccion: "Vereda Cuchilla del Salado, Manizales, Caldas",
 } as const;
 
 // Las 2 vistas de la propuesta. "Reservar" es el botón primario del header.

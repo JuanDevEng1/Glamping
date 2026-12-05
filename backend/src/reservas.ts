@@ -153,8 +153,7 @@ export const esquemaHuesped = z.object({
   telefonoEmergencia: celular("Revisa el celular de tu contacto de emergencia"),
   aceptaTerminos: z.literal(true, {
     error: "Debes aceptar los términos y la política de cancelación",
-  }),
-  aceptaMarketing: z.boolean().default(false),
+  })
 });
 
 export type EntradaHuesped = z.input<typeof esquemaHuesped>;

@@ -324,8 +324,7 @@ export const esquemaComprador = esquemaHuesped.pick({
   correo: true,
   telefono: true,
   comentarios: true,
-  aceptaTerminos: true,
-  aceptaMarketing: true,
+  aceptaTerminos: true
 });
 
 async function catalogoDe(ej: Db | Tx, ids: number[]) {
@@ -393,11 +392,11 @@ export async function crearPedidoPendiente(entrada: {
   if (entrada.reserva && !reserva) return { ok: false, error: "reserva_invalida" };
   const reservaId = reserva
     ? (
-        await getDb()
-          .select({ id: reservas.id })
-          .from(reservas)
-          .where(eq(reservas.codigo, reserva.codigo))
-      )[0]?.id
+      await getDb()
+        .select({ id: reservas.id })
+        .from(reservas)
+        .where(eq(reservas.codigo, reserva.codigo))
+    )[0]?.id
     : null;
 
   const { aceptaTerminos: _, ...datosComprador } = comprador.data;
@@ -466,7 +465,7 @@ export async function liberarPedidoPendiente(codigo: string) {
     .where(and(eq(pedidos.codigo, codigo), eq(pedidos.estado, "pendiente")));
 }
 
-class SinCupo extends Error {}
+class SinCupo extends Error { }
 
 /**
  * Confirma un pedido pagado, dentro de la transacción del webhook: pasa sus cupos a
@@ -503,22 +502,22 @@ export async function confirmarPedido(
         const filas =
           item.tipoStock === "cupos"
             ? await sp
-                .update(cuposServicio)
-                .set({ reservados: sql`${cuposServicio.reservados} + ${item.cantidad}` })
-                .where(
-                  and(
-                    eq(cuposServicio.servicioId, item.servicioId),
-                    eq(cuposServicio.fecha, item.fecha ?? ""),
-                    eq(cuposServicio.turno, item.turno ?? ""),
-                    sql`${cuposServicio.reservados} + ${item.cantidad} <= ${cuposServicio.capacidad}`,
-                  ),
-                )
-                .returning({ id: cuposServicio.id })
+              .update(cuposServicio)
+              .set({ reservados: sql`${cuposServicio.reservados} + ${item.cantidad}` })
+              .where(
+                and(
+                  eq(cuposServicio.servicioId, item.servicioId),
+                  eq(cuposServicio.fecha, item.fecha ?? ""),
+                  eq(cuposServicio.turno, item.turno ?? ""),
+                  sql`${cuposServicio.reservados} + ${item.cantidad} <= ${cuposServicio.capacidad}`,
+                ),
+              )
+              .returning({ id: cuposServicio.id })
             : await sp
-                .update(servicios)
-                .set({ stock: sql`${servicios.stock} - ${item.cantidad}` })
-                .where(and(eq(servicios.id, item.servicioId), gte(servicios.stock, item.cantidad)))
-                .returning({ id: servicios.id });
+              .update(servicios)
+              .set({ stock: sql`${servicios.stock} - ${item.cantidad}` })
+              .where(and(eq(servicios.id, item.servicioId), gte(servicios.stock, item.cantidad)))
+              .returning({ id: servicios.id });
         if (filas.length === 0) throw new SinCupo();
       }
       await sp.update(pedidos).set({ estado: "confirmado" }).where(eq(pedidos.id, pedidoId));

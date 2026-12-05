@@ -12,6 +12,7 @@ import {
 } from "@lauburu/backend/reservas";
 import {
   capturarPagoPaypal,
+  iniciarPagoBold,
   iniciarPagoPaypal,
   iniciarPseOpenpay,
   pagarConTarjetaOpenpay,
@@ -69,6 +70,15 @@ export async function pagarTarjetaReserva(codigo: string, token: string, deviceS
 export async function iniciarPseReserva(codigo: string) {
   if (!(await dentroDelLimite("iniciar-pse", "pago"))) return DEMASIADAS_PETICIONES;
   return iniciarPseOpenpay({
+    destino: { tipo: "reserva", codigo },
+    urlRetorno: `${await urlSitio()}/reservas/confirmacion/${encodeURIComponent(codigo)}`,
+  });
+}
+
+/** Bold: prepara la venta firmada; el checkout se abre en el navegador. */
+export async function iniciarBoldReserva(codigo: string) {
+  if (!(await dentroDelLimite("iniciar-bold", "pago"))) return DEMASIADAS_PETICIONES;
+  return iniciarPagoBold({
     destino: { tipo: "reserva", codigo },
     urlRetorno: `${await urlSitio()}/reservas/confirmacion/${encodeURIComponent(codigo)}`,
   });

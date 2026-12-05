@@ -21,6 +21,7 @@ Cada archivo de `src/` se exporta como `@lauburu/backend/<archivo>` (ver `export
 | `src/pagos.ts` | Flujo de pago común: iniciar, capturar y procesar el webhook (firma, idempotencia, monto, transacción). |
 | `src/paypal.ts` | Cliente HTTP de la API REST de PayPal (token, órdenes, verificación de firma). |
 | `src/openpay.ts` | Cliente HTTP de la API REST de Openpay Colombia (cargos con tarjeta, PSE, autenticación del webhook). |
+| `src/bold.ts` | Bold (botón de pagos): hash de integridad, firma del webhook y formato de sus eventos. Sin llamadas HTTP. |
 | `src/admin.ts` | Operaciones del admin: reservas sin pago (cortesía, rifa, mantenimiento), códigos de descuento y caballos de las cabalgatas. Solo las usa `scripts/admin.ts`. |
 | `scripts/semilla.ts` | Carga festivos, temporadas altas y fechas especiales de Colombia 2026–2028 y el catálogo real de cabalgatas (requiere `CORREO_ADMIN`); con `--ejemplo`, la configuración de tarifas de prueba. |
 | `scripts/admin.ts` | Comandos de terminal del admin (`npm run admin`). Ver "Tareas de administración". |
@@ -111,6 +112,18 @@ Lo que se verificó en sandbox el 2026-11-05 (no está en la referencia pública
 
 - PSE va por `POST /pse` y devuelve la URL del checkout; el pago se identifica por nuestro `order_id`.
 
+### Probar Bold en local
+
+Bold es la opción en pesos colombianos: si sus llaves están, reemplaza a Openpay en el paso de pago. El checkout embebido de Bold ofrece tarjeta, PSE, Nequi y Botón Bancolombia.
+
+1. En bold.co › Integraciones › Llaves de integración › Botón de pagos, copia las llaves **de prueba** en `BOLD_LLAVE_IDENTIDAD` y `BOLD_LLAVE_SECRETA`, con `BOLD_ENTORNO=pruebas`.
+2. Expón tu servidor con un túnel (`cloudflared tunnel --url http://localhost:3000`) y pon esa URL en `SITIO_URL` (Bold devuelve al huésped ahí). En el Panel de Comercios › Integraciones › Webhooks agrega `https://<túnel>/api/webhooks/bold`.
+3. Paga con la tarjeta de prueba `4111 1111 1111 1111` (aprobada) o `4970 1100 0000 0062` (rechazada).
+4. **En pruebas Bold no envía webhooks solo**: en la pantalla de confirmación del checkout pulsa «Probar el webhook». Hasta entonces la página de confirmación dice que estamos verificando el pago.
+5. Revisa en `eventos_pasarela` que el evento llegó con los campos que espera `esquemaEventoBold` (`src/bold.ts`) y que la firma con clave vacía validó.
+
+En producción, `BOLD_ENTORNO=produccion` con las llaves de producción: el webhook se firma con la llave secreta. Bold espera un 200 en máximo 2 segundos y reintenta hasta 5 veces.
+
 ## Variables de entorno
 
 No hay `.env` propio: `drizzle.config.ts` y la semilla leen `../frontend/.env.local`. En Netlify y CI las variables vienen del entorno.
@@ -120,10 +133,12 @@ No hay `.env` propio: `drizzle.config.ts` y la semilla leen `../frontend/.env.lo
 - `PAYPAL_ENTORNO`: `sandbox` o `live`.
 - `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`: credenciales de la app de PayPal. El secreto solo se usa en el servidor.
 - `PAYPAL_WEBHOOK_ID`: id del webhook, para verificar la firma de cada evento.
+- `BOLD_ENTORNO`: `pruebas` (solo con las llaves de prueba: el webhook de pruebas se firma con clave vacía) o `produccion`. Si falta, se exige la llave secreta.
+- `BOLD_LLAVE_IDENTIDAD` (pública, la usa el checkout), `BOLD_LLAVE_SECRETA` (solo servidor): llaves del botón de pagos, ambas del mismo ambiente. Con Bold configurado, Openpay no se ofrece.
 - `OPENPAY_ENTORNO`: `sandbox` o `produccion`.
 - `OPENPAY_MERCHANT_ID`, `OPENPAY_LLAVE_PRIVADA` (solo servidor), `OPENPAY_LLAVE_PUBLICA` (solo crea tokens en el navegador).
 - `OPENPAY_WEBHOOK_USUARIO`, `OPENPAY_WEBHOOK_CLAVE`: HTTP Basic del webhook; los defines tú al registrarlo.
-- `SITIO_URL` (opcional): URL pública para el retorno de PSE. En Netlify se usa `URL`.
+- `SITIO_URL` (opcional): URL pública para el retorno de Bold y de PSE. En Netlify se usa `URL`.
 
 ## Comandos
 

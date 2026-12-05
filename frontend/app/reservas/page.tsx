@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { boldConfigurado } from "@lauburu/backend/bold";
 import { obtenerConfiguracion } from "@lauburu/backend/db";
 import { hoyEnBogota, trmParaCobro } from "@lauburu/backend/moneda";
 import { clienteOpenpay } from "@lauburu/backend/openpay";
@@ -15,6 +16,8 @@ export const metadata: Metadata = {
 
 export default async function Reservas() {
   const [config, trm] = await Promise.all([obtenerConfiguracion(), trmParaCobro()]);
+  // Bold reemplaza a Openpay como opción en pesos: Openpay solo se ofrece si Bold no está.
+  const bold = boldConfigurado();
 
   if (!config) {
     return (
@@ -44,7 +47,8 @@ export default async function Reservas() {
       trm={trm}
       hoy={hoyEnBogota()}
       paypal={trm ? clientePaypal() : null}
-      openpay={clienteOpenpay()}
+      bold={bold}
+      openpay={bold ? null : clienteOpenpay()}
     />
   );
 }

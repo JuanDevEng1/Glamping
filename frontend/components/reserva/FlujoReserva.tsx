@@ -40,6 +40,7 @@ import {
   capturarPagoReserva,
   cotizar,
   crearReserva,
+  iniciarBoldReserva,
   iniciarPagoReserva,
   iniciarPseReserva,
   liberarReserva,
@@ -47,6 +48,7 @@ import {
 } from "@/app/reservas/acciones";
 import { Container } from "@/components/Container";
 import { NotaMoneda, Precio } from "@/components/Moneda";
+import { BotonBold } from "@/components/pago/Bold";
 import { BotonPaypal, MedioPaypal } from "@/components/pago/BotonPaypal";
 import { MedioPago } from "@/components/pago/MedioPago";
 import { BotonPse, FormularioTarjeta } from "@/components/pago/Openpay";
@@ -859,6 +861,7 @@ export function FlujoReserva({
   trm,
   hoy,
   paypal,
+  bold,
   openpay,
 }: {
   config: ConfigFlujo;
@@ -868,7 +871,9 @@ export function FlujoReserva({
   hoy: string;
   /** Null si PayPal no está configurado o no hay TRM utilizable. */
   paypal: ClientePaypal | null;
-  /** Null si Openpay no está configurado. */
+  /** True si Bold está configurado (es la opción en pesos colombianos). */
+  bold: boolean;
+  /** Null si Openpay no está configurado o si se ofrece Bold. */
   openpay: ClienteOpenpay | null;
 }) {
   const router = useRouter();
@@ -1645,6 +1650,26 @@ export function FlujoReserva({
 
                 {!holdVencido && (
                   <MedioPago
+                    bold={
+                      bold && (
+                        <div className="rounded-card border border-verde bg-blanco p-4">
+                          <h3 className="font-serif text-h3 text-verde">
+                            Pagas {formatoPrecio(cot.total, "COP", null)} en pesos colombianos
+                          </h3>
+                          <p className="mt-1 max-w-[65ch] text-small">
+                            Se abre el pago seguro de Bold aquí mismo: eliges tarjeta de crédito o
+                            débito, PSE, Nequi o Botón Bancolombia.
+                          </p>
+                          <div className="mt-4">
+                            <BotonBold
+                              iniciar={() => iniciarBoldReserva(reserva.codigo)}
+                              alError={setAviso}
+                              textoBoton={`Pagar ${formatoPrecio(cot.total, "COP", null)}`}
+                            />
+                          </div>
+                        </div>
+                      )
+                    }
                     openpay={
                       openpay && (
                         <div className="rounded-card border border-verde bg-blanco p-4">
@@ -1746,7 +1771,7 @@ export function FlujoReserva({
                   </button>
                 </div>
                 <p className="mt-4 max-w-[65ch] text-small">
-                  {paypal || openpay
+                  {paypal || openpay || bold
                     ? "¿Tienes dudas con el pago? Escríbenos por "
                     : "El pago en línea no está disponible en este momento. Escríbenos por "}
                   <a

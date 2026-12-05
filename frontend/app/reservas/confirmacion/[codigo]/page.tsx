@@ -8,7 +8,6 @@ import { detalleAdicionales, diasEntre, textoPersonas } from "@lauburu/backend/p
 import { Container } from "@/components/Container";
 import {
   CopiarCodigo,
-  DepositoGarantia,
   RefrescoAutomatico,
   SubirDocumento,
 } from "@/components/reserva/Confirmacion";
@@ -113,7 +112,6 @@ export default async function ConfirmacionReserva({
               <SubirDocumento codigo={reserva.codigo} recibido={reserva.documentoRecibido} />
             )}
 
-            {confirmada && reserva.deposito && <DepositoGarantia deposito={reserva.deposito} />}
 
             {/* Resumen */}
             <Tarjeta>

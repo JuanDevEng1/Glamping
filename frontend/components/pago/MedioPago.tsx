@@ -1,38 +1,33 @@
 "use client";
 
-// Elección de pasarela: Openpay (pesos colombianos, tarjeta o PSE) o PayPal (dólares).
-// Si solo una está configurada, o `fijo` la elige (el depósito ya se autorizó con ella), se
-// muestra directamente sin selector.
+// Elección de pasarela: Bold (pesos colombianos) o PayPal (dólares). Si solo una está
+// configurada, se muestra directamente sin selector.
 import { useId, useState } from "react";
 
-type Opcion = "openpay" | "paypal";
+type Opcion = "bold" | "paypal";
 
 const TEXTOS: Record<Opcion, { titulo: string; detalle: string }> = {
-  openpay: {
+  bold: {
     titulo: "Pesos colombianos",
-    detalle: "Tarjeta de crédito o débito, o PSE (Openpay)",
+    detalle: "Tarjeta de crédito o débito, PSE, Nequi o Botón Bancolombia (Bold)",
   },
   paypal: { titulo: "Dólares", detalle: "Cuenta PayPal o tarjeta internacional" },
 };
 
 export function MedioPago({
-  openpay,
+  bold,
   paypal,
-  fijo = null,
 }: {
   /** Contenido de cada medio, o null si no está disponible. */
-  openpay: React.ReactNode | null;
+  bold: React.ReactNode | null;
   paypal: React.ReactNode | null;
-  /** Pasarela obligatoria: el pago va por la misma del depósito. */
-  fijo?: Opcion | null;
 }) {
   const nombre = useId();
-  const disponibles = (["openpay", "paypal"] as const).filter(
-    (o) => (o === "openpay" ? openpay : paypal) && (!fijo || o === fijo),
-  );
-  const [elegido, setElegido] = useState<Opcion>(disponibles[0] ?? "openpay");
+  const contenido: Record<Opcion, React.ReactNode | null> = { bold, paypal };
+  const disponibles = (["bold", "paypal"] as const).filter((o) => contenido[o]);
+  const [elegido, setElegido] = useState<Opcion>(disponibles[0] ?? "bold");
   if (disponibles.length === 0) return null;
-  if (disponibles.length === 1) return <div className="mt-6">{disponibles[0] === "openpay" ? openpay : paypal}</div>;
+  if (disponibles.length === 1) return <div className="mt-6">{contenido[disponibles[0]!]}</div>;
 
   return (
     <div className="mt-6">
@@ -62,7 +57,7 @@ export function MedioPago({
           ))}
         </div>
       </fieldset>
-      <div className="mt-4">{elegido === "openpay" ? openpay : paypal}</div>
+      <div className="mt-4">{contenido[elegido]}</div>
     </div>
   );
 }

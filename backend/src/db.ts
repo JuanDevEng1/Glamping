@@ -201,8 +201,7 @@ export const reservas = pgTable(
     telefonoEmergencia: text(),
     pasarela: text(),
     expiraEn: timestamp({ withTimezone: true }).notNull(),
-    terminosVersion: text().notNull(),
-    aceptaMarketing: boolean().notNull().default(false),
+    terminosVersion: text().notNull(), 
     /** Cuándo se envió al admin el documento del titular. El archivo no se guarda. */
     documentoRecibidoEn: timestamp({ withTimezone: true }),
     creadaEn: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -333,8 +332,7 @@ export const pedidos = pgTable(
     telefono: text().notNull(),
     comentarios: text(),
     expiraEn: timestamp({ withTimezone: true }).notNull(),
-    terminosVersion: text().notNull(),
-    aceptaMarketing: boolean().notNull().default(false),
+    terminosVersion: text().notNull(), 
     creadoEn: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

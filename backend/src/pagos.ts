@@ -400,18 +400,32 @@ export async function iniciarPagoBold(entrada: unknown): Promise<ResultadoBold> 
  * responde 500 y Bold reintenta.
  */
 export async function procesarWebhookBold(cabeceras: Headers, cuerpo: string) {
-  if (!firmaWebhookValida(cuerpo, cabeceras.get("x-bold-signature"))) return 401;
+  const firma = cabeceras.get("x-bold-signature");
+  if (!firmaWebhookValida(cuerpo, firma)) {
+    // Diagnóstico sin secretos: ni la firma, ni la llave, ni el cuerpo.
+    console.warn("Bold: firma inválida", {
+      conFirma: !!firma,
+      largoFirma: firma?.length ?? 0,
+      largoCuerpo: cuerpo.length,
+      modoPruebas: process.env.BOLD_ENTORNO === "pruebas",
+    });
+    return 401;
+  }
   let json: unknown;
   try {
     json = JSON.parse(cuerpo);
   } catch {
+    console.warn("Bold: el cuerpo del webhook no es JSON");
     return 400;
   }
   const evento = esquemaEventoBold.safeParse(json);
   if (!evento.success) {
-    console.error("Bold: webhook con formato inesperado");
+    // Solo las rutas de los campos que fallaron, sin valores (pueden traer datos personales).
+    const campos = evento.error.issues.map((i) => `${i.path.join(".")}: ${i.code}`);
+    console.error("Bold: webhook con formato inesperado", campos);
     return 200;
   }
+  console.info(`Bold: evento ${evento.data.type} recibido`);
 
   const confirmacion = await getDb().transaction(async (tx) => {
     const [nuevo] = await tx

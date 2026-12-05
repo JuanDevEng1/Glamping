@@ -1,6 +1,6 @@
-// Flujo de pagos con PayPal, Openpay y Bold contra una BD real. Solo corre con
-// DATABASE_URL_PRUEBAS (BD de pruebas con migraciones aplicadas; nunca la de producción). Las APIs de PayPal y
-// Openpay y la TRM de datos.gov.co se simulan; los webhooks de Bold se firman aquí.
+// Flujo de pagos con PayPal y Bold contra una BD real. Solo corre con DATABASE_URL_PRUEBAS
+// (BD de pruebas con migraciones aplicadas; nunca la de producción). La API de PayPal y la TRM
+// de datos.gov.co se simulan; los webhooks de Bold se firman aquí.
 import { eq, inArray, like, or } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -12,21 +12,9 @@ vi.mock("../src/paypal", async (original) => ({
   verificarFirmaWebhook: vi.fn(),
 }));
 
-vi.mock("../src/openpay", async (original) => ({
-  ...(await original<typeof import("../src/openpay")>()),
-  openpayConfigurado: () => true,
-  crearCargoTarjeta: vi.fn(),
-  crearCargoPse: vi.fn(),
-  obtenerCargo: vi.fn(),
-  webhookAutenticado: vi.fn(),
-}));
-
 const url = process.env.DATABASE_URL_PRUEBAS;
 const TRM = 4000;
 const PREFIJO = `WH-PRUEBA-${Date.now()}`;
-// Ids de cargos de Openpay únicos por corrida: la clave de idempotencia los incluye.
-const OP1 = `${PREFIJO}-OP1`;
-const PSE1 = `${PREFIJO}-PSE1`;
 const SECRETA_BOLD = "secreta-de-prueba";
 
 describe.skipIf(!url)("pagos con PayPal en BD de pruebas", () => {
@@ -90,12 +78,6 @@ describe.skipIf(!url)("pagos con PayPal en BD de pruebas", () => {
     vi.mocked(paypal.capturarOrden).mockReset();
     vi.mocked(paypal.verificarFirmaWebhook).mockReset();
     vi.mocked(paypal.verificarFirmaWebhook).mockResolvedValue(true);
-    const openpay = await import("../src/openpay");
-    vi.mocked(openpay.crearCargoTarjeta).mockReset();
-    vi.mocked(openpay.crearCargoPse).mockReset();
-    vi.mocked(openpay.obtenerCargo).mockReset();
-    vi.mocked(openpay.webhookAutenticado).mockReset();
-    vi.mocked(openpay.webhookAutenticado).mockReturnValue(true);
   });
 
   afterAll(async () => {
@@ -333,138 +315,6 @@ describe.skipIf(!url)("pagos con PayPal en BD de pruebas", () => {
       .where(eq(cuposServicio.servicioId, servicioId));
     expect(cupo!.reservados).toBe(2);
     expect((await pagoDe(inicio.idOrden)).estado).toBe("aprobado");
-  });
-
-  // -------------------------------------------------------------------------
-  // Openpay (COP): tarjeta y PSE
-  // -------------------------------------------------------------------------
-
-  async function pagoOpenpayDe(reservaCodigo: string) {
-    const { getDb, pagos, reservas } = await import("../src/db");
-    const { and, desc } = await import("drizzle-orm");
-    const [p] = await getDb()
-      .select({ pago: pagos })
-      .from(pagos)
-      .innerJoin(reservas, eq(reservas.id, pagos.reservaId))
-      .where(
-        and(eq(reservas.codigo, reservaCodigo), eq(pagos.pasarela, "openpay")),
-      )
-      .orderBy(desc(pagos.id))
-      .limit(1);
-    return p!.pago;
-  }
-
-  /** Cargo de Openpay como lo devuelve GET /charges/{id}. */
-  function cargo(datos: { id: string; status: string; amount: number; order_id: string }) {
-    return { ...datos, currency: "COP", method: "card" };
-  }
-
-  function eventoOpenpay(id: string, tipo = "charge.succeeded") {
-    return JSON.stringify({
-      type: tipo,
-      event_date: "2026-11-05T10:00:00-05:00",
-      transaction: { id, status: "completed" },
-    });
-  }
-
-  it("Openpay tarjeta: cobra en COP sin TRM; solo el webhook (con el cargo consultado) confirma", async () => {
-    const { pagarConTarjetaOpenpay, procesarWebhookOpenpay } = await import("../src/pagos");
-    const { crearCargoTarjeta, obtenerCargo, webhookAutenticado } = await import("../src/openpay");
-    const reserva = await nuevaReserva(660);
-    const { totalCop } = await estadoReserva(reserva.codigo);
-
-    vi.mocked(crearCargoTarjeta).mockImplementation(async (d) =>
-      cargo({ id: OP1, status: "completed", amount: d.montoCop, order_id: d.ordenId }),
-    );
-    expect(
-      await pagarConTarjetaOpenpay({
-        destino: { tipo: "reserva", codigo: reserva.codigo },
-        token: "tok123",
-        deviceSessionId: "dsid123",
-      }),
-    ).toEqual({ ok: true });
-    expect(vi.mocked(crearCargoTarjeta).mock.calls[0]![0]).toMatchObject({
-      montoCop: totalCop,
-      cliente: { correo: "pagos@example.com" },
-    });
-    const pago = await pagoOpenpayDe(reserva.codigo);
-    expect(pago).toMatchObject({
-      estado: "capturado",
-      moneda: "COP",
-      montoMoneda: totalCop,
-      trm: null,
-      idCaptura: OP1,
-    });
-    expect((await estadoReserva(reserva.codigo)).estado).toBe("pendiente");
-
-    // Sin autenticación válida: 401 y nada cambia.
-    vi.mocked(webhookAutenticado).mockReturnValue(false);
-    expect(await procesarWebhookOpenpay(new Headers(), eventoOpenpay(OP1))).toBe(401);
-    vi.mocked(webhookAutenticado).mockReturnValue(true);
-
-    // El cuerpo dice completed, pero la API dice otro monto: no confirma.
-    vi.mocked(obtenerCargo).mockResolvedValue(
-      cargo({ id: OP1, status: "completed", amount: totalCop - 1, order_id: pago.idExterno }),
-    );
-    expect(await procesarWebhookOpenpay(new Headers(), eventoOpenpay(OP1))).toBe(200);
-    expect((await estadoReserva(reserva.codigo)).estado).toBe("pendiente");
-
-    // Monto correcto: confirma una sola vez.
-    vi.mocked(obtenerCargo).mockResolvedValue(
-      cargo({ id: OP1, status: "completed", amount: totalCop, order_id: pago.idExterno }),
-    );
-    const evento = eventoOpenpay(OP1, "charge.created");
-    expect(await procesarWebhookOpenpay(new Headers(), evento)).toBe(200);
-    expect(await procesarWebhookOpenpay(new Headers(), evento)).toBe(200);
-    expect(await estadoReserva(reserva.codigo)).toMatchObject({
-      estado: "confirmada",
-      pasarela: "openpay",
-    });
-    expect((await pagoOpenpayDe(reserva.codigo)).estado).toBe("aprobado");
-  });
-
-  it("Openpay tarjeta rechazada: no cobra ni confirma", async () => {
-    const { pagarConTarjetaOpenpay } = await import("../src/pagos");
-    const { crearCargoTarjeta, ErrorOpenpay } = await import("../src/openpay");
-    const reserva = await nuevaReserva(670);
-    vi.mocked(crearCargoTarjeta).mockRejectedValue(new ErrorOpenpay(402, 3001));
-    expect(
-      await pagarConTarjetaOpenpay({
-        destino: { tipo: "reserva", codigo: reserva.codigo },
-        token: "tok123",
-        deviceSessionId: "dsid123",
-      }),
-    ).toEqual({ ok: false, error: "rechazado" });
-    expect((await pagoOpenpayDe(reserva.codigo)).estado).toBe("rechazado");
-  });
-
-  it("Openpay PSE: devuelve la URL del banco y confirma cuando la API dice completed", async () => {
-    const { iniciarPseOpenpay, procesarWebhookOpenpay } = await import("../src/pagos");
-    const { crearCargoPse, obtenerCargo } = await import("../src/openpay");
-    const reserva = await nuevaReserva(680);
-    const { totalCop } = await estadoReserva(reserva.codigo);
-    vi.mocked(crearCargoPse).mockResolvedValue({ urlBanco: "https://banco.example/pse" });
-
-    const r = await iniciarPseOpenpay({
-      destino: { tipo: "reserva", codigo: reserva.codigo },
-      urlRetorno: `https://lauburu.example/reservas/confirmacion/${reserva.codigo}`,
-    });
-    expect(r).toEqual({ ok: true, urlBanco: "https://banco.example/pse" });
-    const pago = await pagoOpenpayDe(reserva.codigo);
-
-    // En el banco: solo guarda el id del cargo.
-    vi.mocked(obtenerCargo).mockResolvedValue(
-      cargo({ id: PSE1, status: "in_progress", amount: totalCop, order_id: pago.idExterno }),
-    );
-    expect(await procesarWebhookOpenpay(new Headers(), eventoOpenpay(PSE1, "charge.created"))).toBe(200);
-    expect((await pagoOpenpayDe(reserva.codigo)).idCaptura).toBe(PSE1);
-    expect((await estadoReserva(reserva.codigo)).estado).toBe("pendiente");
-
-    vi.mocked(obtenerCargo).mockResolvedValue(
-      cargo({ id: PSE1, status: "completed", amount: totalCop, order_id: pago.idExterno }),
-    );
-    expect(await procesarWebhookOpenpay(new Headers(), eventoOpenpay(PSE1))).toBe(200);
-    expect((await estadoReserva(reserva.codigo)).estado).toBe("confirmada");
   });
 
   // -------------------------------------------------------------------------

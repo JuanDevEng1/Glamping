@@ -11,7 +11,7 @@ const LIMITES = {
   crear: [10, 600],
   /** Vincular una reserva con código y correo: frena el intento de adivinar códigos. */
   vincular: [10, 900],
-  /** Iniciar o capturar un pago (PayPal u Openpay). */
+  /** Iniciar o capturar un pago (PayPal o Bold). */
   pago: [20, 600],
   documento: [5, 3600],
 } as const;

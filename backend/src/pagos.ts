@@ -1,6 +1,5 @@
 // Pagos de reservas y pedidos de servicios. La lógica común (montos, holds, idempotencia,
-// confirmación en transacción) vive aquí; las llamadas HTTP y firmas, en paypal.ts, openpay.ts
-// y bold.ts.
+// confirmación en transacción) vive aquí; las llamadas HTTP y firmas, en paypal.ts y bold.ts.
 // Reglas (CLAUDE.md): el monto sale de la BD, solo el webhook confirma, el webhook verifica
 // la firma (401), es idempotente por id de evento, compara monto y moneda y confirma en una
 // transacción; los correos van después del commit.
@@ -33,16 +32,6 @@ import {
   verificarFirmaWebhook,
   type EventoPaypal,
 } from "./paypal";
-import {
-  crearCargoPse,
-  crearCargoTarjeta,
-  ErrorOpenpay,
-  esquemaEventoOpenpay,
-  obtenerCargo,
-  openpayConfigurado,
-  webhookAutenticado,
-  type CargoOpenpay,
-} from "./openpay";
 import { confirmarPedido } from "./pedidos";
 import { confirmarReserva } from "./reservas";
 
@@ -65,10 +54,6 @@ async function cargarPendiente(destino: Destino) {
     .select({
       id: tabla.id,
       totalCop: tabla.totalCop,
-      // Openpay pide los datos del cliente: salen de la BD, nunca del navegador.
-      nombre: tabla.nombre,
-      correo: tabla.correo,
-      telefono: tabla.telefono,
     })
     .from(tabla)
     .where(
@@ -329,46 +314,16 @@ async function aplicarEvento(tx: Tx, evento: EventoPaypal): Promise<Confirmacion
 }
 
 // ---------------------------------------------------------------------------
-// Openpay (pesos colombianos): tarjeta tokenizada en el navegador y PSE. El monto sale de la
-// BD; el navegador solo manda el token de la tarjeta y el device_session_id del antifraude. Como en PayPal, solo el webhook confirma un cobro.
+// Bold (pesos colombianos): checkout embebido de Bold con tarjeta, PSE, Nequi o Botón
+// Bancolombia. El servidor guarda el pago y firma la venta con el monto de la BD; el navegador
+// solo abre el checkout. Como en las demás pasarelas, solo el webhook confirma.
 // ---------------------------------------------------------------------------
 
-/** PSE pasa por el banco y puede tardar más que una tarjeta en avisar. */
-const MINUTOS_ESPERA_PSE = 30;
+/** Bold avisa hasta 10 minutos después del pago y PSE pasa por el banco: margen para el webhook. */
+const MINUTOS_ESPERA_BOLD = 30;
 
-const esquemaTarjeta = z.object({
-  token: z.string().regex(/^[A-Za-z0-9]{1,45}$/),
-  deviceSessionId: z.string().regex(/^[A-Za-z0-9-]{1,255}$/),
-});
-
-export type ResultadoOpenpay =
-  | { ok: true }
-  | {
-      ok: false;
-      error:
-        | "datos_invalidos"
-        | "no_disponible"
-        | "sin_configuracion"
-        | "rechazado"
-        | "requiere_autorizacion_banco"
-        | "error_pasarela"
-        | "demasiadas_peticiones";
-    };
-
-/**
- * Id de orden único por intento: Openpay rechaza repetidos (error 1006) y Bold lo usa como
- * order-id (alfanumérico con `-`, máximo 60 caracteres).
- */
-const ordenUnica = (codigo: string, sufijo = "") =>
-  `${codigo}${sufijo}-${Date.now().toString(36).toUpperCase()}`;
-
-/** Errores de tarjeta de Openpay (3xxx). 3012: el banco pide autorizar el pago. */
-function errorTarjeta(error: unknown): ResultadoOpenpay | null {
-  if (!(error instanceof ErrorOpenpay) || error.codigo === null) return null;
-  if (error.codigo === 3012) return { ok: false, error: "requiere_autorizacion_banco" };
-  if (error.codigo >= 3000 && error.codigo < 4000) return { ok: false, error: "rechazado" };
-  return null;
-}
+/** Order-id único por intento (alfanumérico con `-`, máximo 60 caracteres). */
+const ordenUnica = (codigo: string) => `${codigo}-${Date.now().toString(36).toUpperCase()}`;
 
 /** Extiende el hold de una reserva o pedido pendiente. False si ya venció. */
 async function extenderHold(destino: Destino, id: number, minutos: number) {
@@ -380,243 +335,6 @@ async function extenderHold(destino: Destino, id: number, minutos: number) {
     .returning({ id: tabla.id });
   return filas.length > 0;
 }
-
-/**
- * Cobra con una tarjeta tokenizada. Guarda el pago antes de llamar a Openpay para que el
- * webhook lo encuentre aunque llegue antes que la respuesta. NO confirma: eso lo hace el webhook.
- */
-export async function pagarConTarjetaOpenpay(entrada: unknown): Promise<ResultadoOpenpay> {
-  const datos = z.object({ destino: esquemaDestino }).and(esquemaTarjeta).safeParse(entrada);
-  if (!datos.success) return { ok: false, error: "datos_invalidos" };
-  if (!process.env.DATABASE_URL || !openpayConfigurado())
-    return { ok: false, error: "sin_configuracion" };
-  const { destino, token, deviceSessionId } = datos.data;
-
-  const pendiente = await cargarPendiente(destino);
-  if (!pendiente || !(await extenderHold(destino, pendiente.id, MINUTOS_ESPERA_WEBHOOK)))
-    return { ok: false, error: "no_disponible" };
-
-  const ordenId = ordenUnica(destino.codigo);
-  const [pago] = await getDb()
-    .insert(pagos)
-    .values({
-      pasarela: "openpay",
-      reservaId: destino.tipo === "reserva" ? pendiente.id : null,
-      pedidoId: destino.tipo === "pedido" ? pendiente.id : null,
-      idExterno: ordenId,
-      montoCop: pendiente.totalCop,
-      moneda: "COP",
-      montoMoneda: pendiente.totalCop,
-    })
-    .returning({ id: pagos.id });
-
-  try {
-    const cargo = await crearCargoTarjeta({
-      token,
-      deviceSessionId,
-      montoCop: pendiente.totalCop,
-      descripcion:
-        destino.tipo === "reserva"
-          ? `Reserva ${destino.codigo} · Lauburu Glamping`
-          : `Servicios ${destino.codigo} · Lauburu Glamping`,
-      ordenId,
-      cliente: pendiente,
-    });
-    const fallido = cargo.status === "failed";
-    await getDb()
-      .update(pagos)
-      .set({
-        estado: fallido ? "rechazado" : cargo.status === "completed" ? "capturado" : "creado",
-        idCaptura: cargo.id,
-        actualizadoEn: sql`now()`,
-      })
-      .where(and(eq(pagos.id, pago!.id), eq(pagos.estado, "creado")));
-    return fallido ? { ok: false, error: "rechazado" } : { ok: true };
-  } catch (error) {
-    const deTarjeta = errorTarjeta(error);
-    await getDb()
-      .update(pagos)
-      .set({ estado: "rechazado", actualizadoEn: sql`now()` })
-      .where(and(eq(pagos.id, pago!.id), eq(pagos.estado, "creado")));
-    if (deTarjeta) return deTarjeta;
-    console.error(`Openpay: no se pudo cobrar ${destino.codigo}:`, mensaje(error));
-    return { ok: false, error: "error_pasarela" };
-  }
-}
-
-export type ResultadoPse =
-  | { ok: true; urlBanco: string }
-  | Exclude<ResultadoOpenpay, { ok: true }>;
-
-/** Crea el cargo PSE y devuelve la URL del banco. `urlRetorno` la arma el servidor. */
-export async function iniciarPseOpenpay(entrada: unknown): Promise<ResultadoPse> {
-  const datos = z
-    .object({ destino: esquemaDestino, urlRetorno: z.string().url() })
-    .safeParse(entrada);
-  if (!datos.success) return { ok: false, error: "datos_invalidos" };
-  if (!process.env.DATABASE_URL || !openpayConfigurado())
-    return { ok: false, error: "sin_configuracion" };
-  const { destino, urlRetorno } = datos.data;
-
-  const pendiente = await cargarPendiente(destino);
-  if (!pendiente) return { ok: false, error: "no_disponible" };
-  if (!(await extenderHold(destino, pendiente.id, MINUTOS_ESPERA_PSE)))
-    return { ok: false, error: "no_disponible" };
-
-  const ordenId = ordenUnica(destino.codigo, "-PSE");
-  await getDb()
-    .insert(pagos)
-    .values({
-      pasarela: "openpay",
-      reservaId: destino.tipo === "reserva" ? pendiente.id : null,
-      pedidoId: destino.tipo === "pedido" ? pendiente.id : null,
-      idExterno: ordenId,
-      montoCop: pendiente.totalCop,
-      moneda: "COP",
-      montoMoneda: pendiente.totalCop,
-    });
-  try {
-    const { urlBanco } = await crearCargoPse({
-      montoCop: pendiente.totalCop,
-      descripcion:
-        destino.tipo === "reserva"
-          ? `Reserva ${destino.codigo} · Lauburu Glamping`
-          : `Servicios ${destino.codigo} · Lauburu Glamping`,
-      ordenId,
-      cliente: pendiente,
-      urlRetorno,
-    });
-    return { ok: true, urlBanco };
-  } catch (error) {
-    await getDb()
-      .update(pagos)
-      .set({ estado: "rechazado", actualizadoEn: sql`now()` })
-      .where(and(eq(pagos.idExterno, ordenId), eq(pagos.pasarela, "openpay")));
-    console.error(`Openpay: no se pudo iniciar PSE de ${destino.codigo}:`, mensaje(error));
-    return { ok: false, error: "error_pasarela" };
-  }
-}
-
-/**
- * Webhook de Openpay. 401 si la autenticación HTTP Basic falla, 400 si el cuerpo no es JSON,
- * 200 en el resto (incluidos eventos repetidos o ajenos). Como Openpay no firma los eventos,
- * el cargo se vuelve a consultar en la API y se decide con esos datos, no con el cuerpo.
- * Si algo falla, lanza: la ruta responde 500 y Openpay reintenta.
- */
-export async function procesarWebhookOpenpay(cabeceras: Headers, cuerpo: string) {
-  let json: unknown;
-  try {
-    json = JSON.parse(cuerpo);
-  } catch {
-    return 400;
-  }
-  const evento = esquemaEventoOpenpay.safeParse(json);
-  if (evento.success && evento.data.type === "verification") {
-    // Código de un solo uso para registrar el webhook en el dashboard. Se acepta sin HTTP Basic
-    // (Openpay puede mandarlo antes de tener las credenciales): solo se escribe en el log y no
-    // cambia nada. Todos los demás eventos exigen autenticación.
-    console.info(`Openpay: código de verificación del webhook: ${evento.data.verification_code}`);
-    return 200;
-  }
-  if (!webhookAutenticado(cabeceras)) return 401;
-  if (!evento.success) {
-    console.error("Openpay: webhook con formato inesperado");
-    return 200;
-  }
-  const idCargo = evento.data.transaction?.id;
-  if (!idCargo) return 200;
-
-  const cargo = await obtenerCargo(idCargo);
-  const aviso = await getDb().transaction(async (tx) => {
-    // Openpay no manda id de evento: la clave es el estado del cargo que ya consultamos.
-    const [nuevo] = await tx
-      .insert(eventosPasarela)
-      .values({
-        pasarela: "openpay",
-        idEvento: `${evento.data.type}:${cargo.id}:${cargo.status}`,
-        tipo: evento.data.type,
-        payload: json,
-      })
-      .onConflictDoNothing()
-      .returning({ id: eventosPasarela.id });
-    if (!nuevo) return null;
-    return aplicarCargoOpenpay(tx, cargo);
-  });
-
-  await despuesDelWebhook(aviso);
-  return 200;
-}
-
-async function aplicarCargoOpenpay(tx: Tx, cargo: CargoOpenpay): Promise<Confirmacion | null> {
-  const [pago] = await tx
-    .select()
-    .from(pagos)
-    .where(
-      and(
-        eq(pagos.pasarela, "openpay"),
-        or(
-          cargo.order_id ? eq(pagos.idExterno, cargo.order_id) : undefined,
-          eq(pagos.idCaptura, cargo.id),
-        ),
-      ),
-    )
-    .limit(1)
-    .for("update");
-  if (!pago) {
-    console.warn(`Openpay: cargo ${cargo.id} sin pago asociado`);
-    return null;
-  }
-  const cambiar = (datos: Partial<typeof pagos.$inferInsert>) =>
-    tx
-      .update(pagos)
-      .set({ ...datos, actualizadoEn: sql`now()` })
-      .where(eq(pagos.id, pago.id));
-  if (cargo.currency !== "COP") {
-    console.error(`Openpay: el cargo ${cargo.id} no es en COP (pago ${pago.id})`);
-    return null;
-  }
-
-  switch (cargo.status) {
-    case "completed": {
-      if (pago.estado === "aprobado" || pago.estado === "requiere_reembolso") return null;
-      if (cargo.amount !== pago.montoMoneda) {
-        console.error(`Openpay: el monto del cargo ${cargo.id} no coincide con el pago ${pago.id}`);
-        return null;
-      }
-      const resultado = pago.reservaId
-        ? await confirmarReserva(tx, pago.reservaId, "openpay")
-        : await confirmarPedido(tx, pago.pedidoId!);
-      if (resultado === "no_disponible" || resultado === "sin_cupo") {
-        await cambiar({ estado: "requiere_reembolso", idCaptura: cargo.id });
-        console.error(`Openpay: el pago ${pago.id} requiere reembolso (${resultado})`);
-        return null;
-      }
-      await cambiar({ estado: "aprobado", idCaptura: cargo.id });
-      return pago.reservaId
-        ? { pagoId: pago.id, destino: "reserva", destinoId: pago.reservaId }
-        : { pagoId: pago.id, destino: "pedido", destinoId: pago.pedidoId! };
-    }
-    case "failed":
-    case "cancelled":
-      if (pago.estado === "creado" || pago.estado === "capturado")
-        await cambiar({ estado: "rechazado", idCaptura: cargo.id });
-      return null;
-    case "refunded":
-      await cambiar({ estado: "reembolsado" });
-      console.warn(`Openpay: el pago ${pago.id} fue reembolsado; revísalo a mano`);
-      return null;
-    default:
-      // En curso (PSE en el banco, cargo pendiente): solo se guarda el id del cargo.
-      if (!pago.idCaptura) await cambiar({ idCaptura: cargo.id });
-      return null;
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Bold (pesos colombianos): checkout embebido de Bold con tarjeta, PSE, Nequi o Botón
-// Bancolombia. El servidor guarda el pago y firma la venta con el monto de la BD; el navegador
-// solo abre el checkout. Como en las demás pasarelas, solo el webhook confirma.
-// ---------------------------------------------------------------------------
 
 /** Datos para `new BoldCheckout(...)` en el navegador. La firma ya incluye el monto. */
 export type VentaBold = {
@@ -633,8 +351,7 @@ export type ResultadoBold =
   | { ok: false; error: "datos_invalidos" | "no_disponible" | "sin_configuracion" };
 
 /**
- * Prepara una venta de Bold: extiende el hold (Bold avisa hasta 10 minutos después y PSE tarda
- * más), guarda el pago y devuelve la venta firmada. `urlRetorno` la arma el servidor.
+ * Prepara una venta de Bold: extiende el hold, guarda el pago y devuelve la venta firmada. `urlRetorno` la arma el servidor.
  */
 export async function iniciarPagoBold(entrada: unknown): Promise<ResultadoBold> {
   const datos = z
@@ -646,7 +363,7 @@ export async function iniciarPagoBold(entrada: unknown): Promise<ResultadoBold> 
   const { destino, urlRetorno } = datos.data;
 
   const pendiente = await cargarPendiente(destino);
-  if (!pendiente || !(await extenderHold(destino, pendiente.id, MINUTOS_ESPERA_PSE)))
+  if (!pendiente || !(await extenderHold(destino, pendiente.id, MINUTOS_ESPERA_BOLD)))
     return { ok: false, error: "no_disponible" };
 
   const orderId = ordenUnica(destino.codigo);
@@ -768,7 +485,7 @@ async function aplicarEventoBold(tx: Tx, evento: EventoBold): Promise<Confirmaci
 
 /** Mensaje apto para logs: los errores de BD traen parámetros con datos personales. */
 function mensaje(error: unknown) {
-  if (error instanceof ErrorPaypal || error instanceof ErrorOpenpay) return error.message;
+  if (error instanceof ErrorPaypal) return error.message;
   if (error instanceof Error && !("query" in error) && !("cause" in error && error.cause))
     return error.message;
   return errorSinDatos("Pagos", error).message;

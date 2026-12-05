@@ -20,7 +20,6 @@ Cada archivo de `src/` se exporta como `@lauburu/backend/<archivo>` (ver `export
 | `src/moneda.ts` | TRM (datos.gov.co, con respaldo de la última guardada), `hoyEnBogota()` y conversión COP → USD. |
 | `src/pagos.ts` | Flujo de pago común: iniciar, capturar y procesar el webhook (firma, idempotencia, monto, transacción). |
 | `src/paypal.ts` | Cliente HTTP de la API REST de PayPal (token, órdenes, verificación de firma). |
-| `src/openpay.ts` | Cliente HTTP de la API REST de Openpay Colombia (cargos con tarjeta, PSE, autenticación del webhook). |
 | `src/bold.ts` | Bold (botón de pagos): hash de integridad, firma del webhook y formato de sus eventos. Sin llamadas HTTP. |
 | `src/admin.ts` | Operaciones del admin: reservas sin pago (cortesía, rifa, mantenimiento), códigos de descuento y caballos de las cabalgatas. Solo las usa `scripts/admin.ts`. |
 | `scripts/semilla.ts` | Carga festivos, temporadas altas y fechas especiales de Colombia 2026–2028 y el catálogo real de cabalgatas (requiere `CORREO_ADMIN`); con `--ejemplo`, la configuración de tarifas de prueba. |
@@ -99,22 +98,9 @@ Sin las variables de PayPal, el sitio funciona igual, pero el paso de pago solo 
 
 El sitio no pide depósito de garantía con ninguna pasarela: el huésped paga la reserva y listo. La columna `configuracion.monto_deposito` y las columnas de depósito de `pagos` se eliminaron en la migración `0011`.
 
-### Probar Openpay en local
-
-Openpay Colombia es la segunda pasarela (pesos colombianos): tarjeta tokenizada con openpay.js y PSE. PayPal sigue igual; el huésped elige.
-
-1. En el dashboard de **sandbox** de Openpay copia el ID de comercio y las llaves privada y pública en `OPENPAY_MERCHANT_ID`, `OPENPAY_LLAVE_PRIVADA` y `OPENPAY_LLAVE_PUBLICA` (`OPENPAY_ENTORNO=sandbox`).
-2. Inventa un usuario y una clave larga para el webhook y ponlos en `OPENPAY_WEBHOOK_USUARIO` y `OPENPAY_WEBHOOK_CLAVE`. Openpay solo autentica webhooks con HTTP Basic, así que además el backend vuelve a consultar cada cargo en la API antes de decidir.
-3. Expón tu servidor con un túnel (`cloudflared tunnel --url http://localhost:3000`) y, en el dashboard › Webhooks, agrega `https://<túnel>/api/webhooks/openpay` con ese usuario y clave. Openpay manda un evento `verification`: el código aparece en el log del servidor (`Openpay: código de verificación del webhook: …`); escríbelo en el dashboard para verificar el webhook.
-4. Paga con la tarjeta de prueba `4111 1111 1111 1111` (cualquier nombre, vencimiento futuro y CVV de 3 dígitos). PSE abre el checkout de prueba de Openpay.
-
-Lo que se verificó en sandbox el 2026-11-05 (no está en la referencia pública de Colombia; detalle en `src/openpay.ts`):
-
-- PSE va por `POST /pse` y devuelve la URL del checkout; el pago se identifica por nuestro `order_id`.
-
 ### Probar Bold en local
 
-Bold es la opción en pesos colombianos: si sus llaves están, reemplaza a Openpay en el paso de pago. El checkout embebido de Bold ofrece tarjeta, PSE, Nequi y Botón Bancolombia.
+Bold es la opción en pesos colombianos (PayPal es la de dólares). El checkout embebido de Bold ofrece tarjeta, PSE, Nequi y Botón Bancolombia.
 
 1. En bold.co › Integraciones › Llaves de integración › Botón de pagos, copia las llaves **de prueba** en `BOLD_LLAVE_IDENTIDAD` y `BOLD_LLAVE_SECRETA`, con `BOLD_ENTORNO=pruebas`.
 2. Expón tu servidor con un túnel (`cloudflared tunnel --url http://localhost:3000`) y pon esa URL en `SITIO_URL` (Bold devuelve al huésped ahí). En el Panel de Comercios › Integraciones › Webhooks agrega `https://<túnel>/api/webhooks/bold`.
@@ -134,11 +120,8 @@ No hay `.env` propio: `drizzle.config.ts` y la semilla leen `../frontend/.env.lo
 - `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`: credenciales de la app de PayPal. El secreto solo se usa en el servidor.
 - `PAYPAL_WEBHOOK_ID`: id del webhook, para verificar la firma de cada evento.
 - `BOLD_ENTORNO`: `pruebas` (solo con las llaves de prueba: el webhook de pruebas se firma con clave vacía) o `produccion`. Si falta, se exige la llave secreta.
-- `BOLD_LLAVE_IDENTIDAD` (pública, la usa el checkout), `BOLD_LLAVE_SECRETA` (solo servidor): llaves del botón de pagos, ambas del mismo ambiente. Con Bold configurado, Openpay no se ofrece.
-- `OPENPAY_ENTORNO`: `sandbox` o `produccion`.
-- `OPENPAY_MERCHANT_ID`, `OPENPAY_LLAVE_PRIVADA` (solo servidor), `OPENPAY_LLAVE_PUBLICA` (solo crea tokens en el navegador).
-- `OPENPAY_WEBHOOK_USUARIO`, `OPENPAY_WEBHOOK_CLAVE`: HTTP Basic del webhook; los defines tú al registrarlo.
-- `SITIO_URL` (opcional): URL pública para el retorno de Bold y de PSE. En Netlify se usa `URL`.
+- `BOLD_LLAVE_IDENTIDAD` (pública, la usa el checkout), `BOLD_LLAVE_SECRETA` (solo servidor): llaves del botón de pagos, ambas del mismo ambiente. Sin ellas, el pago en pesos no se ofrece.
+- `SITIO_URL` (opcional): URL pública a la que Bold devuelve al huésped. En Netlify se usa `URL`.
 
 ## Comandos
 

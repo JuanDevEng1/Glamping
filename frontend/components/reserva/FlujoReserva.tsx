@@ -16,7 +16,6 @@ import {
   Plus,
 } from "lucide-react";
 import type { Trm } from "@lauburu/backend/moneda";
-import type { ClienteOpenpay } from "@lauburu/backend/openpay";
 import type { ClientePaypal } from "@lauburu/backend/paypal";
 import {
   SIN_ADICIONALES,
@@ -42,16 +41,13 @@ import {
   crearReserva,
   iniciarBoldReserva,
   iniciarPagoReserva,
-  iniciarPseReserva,
   liberarReserva,
-  pagarTarjetaReserva,
 } from "@/app/reservas/acciones";
 import { Container } from "@/components/Container";
 import { NotaMoneda, Precio } from "@/components/Moneda";
 import { BotonBold } from "@/components/pago/Bold";
 import { BotonPaypal, MedioPaypal } from "@/components/pago/BotonPaypal";
 import { MedioPago } from "@/components/pago/MedioPago";
-import { BotonPse, FormularioTarjeta } from "@/components/pago/Openpay";
 import { FotoPendiente, claseBoton } from "@/components/ui";
 import { formatoFechaCorta, formatoHora, formatoPrecio } from "@/lib/formato";
 import { enlaceWhatsApp } from "@/lib/sitio";
@@ -862,7 +858,6 @@ export function FlujoReserva({
   hoy,
   paypal,
   bold,
-  openpay,
 }: {
   config: ConfigFlujo;
   /** TIPOS_DOCUMENTO de backend/src/reservas.ts (el cliente no puede importar ese módulo). */
@@ -873,8 +868,6 @@ export function FlujoReserva({
   paypal: ClientePaypal | null;
   /** True si Bold está configurado (es la opción en pesos colombianos). */
   bold: boolean;
-  /** Null si Openpay no está configurado o si se ofrece Bold. */
-  openpay: ClienteOpenpay | null;
 }) {
   const router = useRouter();
   const [paso, setPaso] = useState(1);
@@ -904,8 +897,6 @@ export function FlujoReserva({
   const [aviso, setAviso] = useState<string | null>(null);
   const [reserva, setReserva] = useState<{ codigo: string; expiraEn: string } | null>(null);
   const [holdVencido, setHoldVencido] = useState(false);
-  /** Dentro de Openpay: tarjeta o PSE. */
-  const [modoOpenpay, setModoOpenpay] = useState<"tarjeta" | "pse">("tarjeta");
   const [version, setVersion] = useState(0);
   const [enviando, iniciar] = useTransition();
   const titulo = useRef<HTMLHeadingElement>(null);
@@ -1670,79 +1661,6 @@ export function FlujoReserva({
                         </div>
                       )
                     }
-                    openpay={
-                      openpay && (
-                        <div className="rounded-card border border-verde bg-blanco p-4">
-                          <h3 className="font-serif text-h3 text-verde">
-                            Pagas {formatoPrecio(cot.total, "COP", null)} en pesos colombianos
-                          </h3>
-                          <fieldset className="mt-4">
-                            <legend className="text-small font-medium text-verde">
-                              ¿Con qué pagas la reserva?
-                            </legend>
-                            <div className="mt-2 flex flex-wrap gap-2">
-                              {(
-                                [
-                                  ["tarjeta", "Tarjeta de crédito o débito"],
-                                  ["pse", "PSE (desde tu cuenta bancaria)"],
-                                ] as const
-                              ).map(([valor, texto]) => (
-                                <label
-                                  key={valor}
-                                  className={`flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-small transition-colors duration-200 ${
-                                    modoOpenpay === valor
-                                      ? "border-verde text-verde"
-                                      : "border-niebla hover:border-verde"
-                                  }`}
-                                >
-                                  <input
-                                    type="radio"
-                                    name="modo-openpay"
-                                    value={valor}
-                                    checked={modoOpenpay === valor}
-                                    onChange={() => {
-                                      setAviso(null);
-                                      setModoOpenpay(valor);
-                                    }}
-                                    className="accent-verde"
-                                  />
-                                  {texto}
-                                </label>
-                              ))}
-                            </div>
-                          </fieldset>
-
-                          {modoOpenpay === "tarjeta" ? (
-                            <div className="mt-4">
-                              <FormularioTarjeta
-                                openpay={openpay}
-                                textoBoton={`Pagar ${formatoPrecio(cot.total, "COP", null)}`}
-                                enviar={async (token, sesion) =>
-                                  pagarTarjetaReserva(reserva.codigo, await token(), sesion)
-                                }
-                                alExito={() =>
-                                  router.push(`/reservas/confirmacion/${reserva.codigo}`)
-                                }
-                                alError={setAviso}
-                              />
-                            </div>
-                          ) : (
-                            <div className="mt-4">
-                              <p className="max-w-[65ch] text-small">
-                                Te llevamos a tu banco con PSE para pagar{" "}
-                                {formatoPrecio(cot.total, "COP", null)}.
-                              </p>
-                              <div className="mt-3">
-                                <BotonPse
-                                  iniciar={() => iniciarPseReserva(reserva.codigo)}
-                                  alError={setAviso}
-                                />
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      )
-                    }
                     paypal={
                       paypal && (
                         <>
@@ -1771,7 +1689,7 @@ export function FlujoReserva({
                   </button>
                 </div>
                 <p className="mt-4 max-w-[65ch] text-small">
-                  {paypal || openpay || bold
+                  {paypal || bold
                     ? "¿Tienes dudas con el pago? Escríbenos por "
                     : "El pago en línea no está disponible en este momento. Escríbenos por "}
                   <a

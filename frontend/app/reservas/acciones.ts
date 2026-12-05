@@ -14,8 +14,6 @@ import {
   capturarPagoPaypal,
   iniciarPagoBold,
   iniciarPagoPaypal,
-  iniciarPseOpenpay,
-  pagarConTarjetaOpenpay,
 } from "@lauburu/backend/pagos";
 import { dentroDelLimite, urlSitio } from "@/lib/limites";
 
@@ -59,20 +57,6 @@ export async function iniciarPagoReserva(codigo: string) {
 export async function capturarPagoReserva(idOrden: string) {
   if (!(await dentroDelLimite("capturar-pago", "pago"))) return DEMASIADAS_PETICIONES;
   return capturarPagoPaypal(idOrden);
-}
-
-/** Openpay: del navegador solo llegan el token de la tarjeta y el id antifraude. */
-export async function pagarTarjetaReserva(codigo: string, token: string, deviceSessionId: string) {
-  if (!(await dentroDelLimite("pagar-tarjeta", "pago"))) return DEMASIADAS_PETICIONES;
-  return pagarConTarjetaOpenpay({ destino: { tipo: "reserva", codigo }, token, deviceSessionId });
-}
-
-export async function iniciarPseReserva(codigo: string) {
-  if (!(await dentroDelLimite("iniciar-pse", "pago"))) return DEMASIADAS_PETICIONES;
-  return iniciarPseOpenpay({
-    destino: { tipo: "reserva", codigo },
-    urlRetorno: `${await urlSitio()}/reservas/confirmacion/${encodeURIComponent(codigo)}`,
-  });
 }
 
 /** Bold: prepara la venta firmada; el checkout se abre en el navegador. */

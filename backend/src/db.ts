@@ -368,7 +368,7 @@ export const itemsPedido = pgTable(
 // Pagos (tarea pasarelas). Comunes a todas las pasarelas.
 // ---------------------------------------------------------------------------
 
-export const PASARELAS = ["paypal", "openpay", "wompi", "bold"] as const;
+export const PASARELAS = ["paypal", "wompi", "bold"] as const;
 export const ESTADOS_PAGO = [
   "creado",
   "capturado",
@@ -389,14 +389,14 @@ export const pagos = pgTable(
     pasarela: text({ enum: PASARELAS }).notNull(),
     reservaId: integer().references(() => reservas.id),
     pedidoId: integer().references(() => pedidos.id),
-    /** Id de la orden en la pasarela. Openpay: nuestro `order_id` (PSE no devuelve otro id). */
+    /** Id de la orden en la pasarela. Bold: nuestro order-id (`metadata.reference` del webhook). */
     idExterno: text().notNull(),
-    /** PayPal: id de la captura. Openpay: id de la transacción (cargo). */
+    /** PayPal: id de la captura. Bold: `payment_id` de la venta. */
     idCaptura: text(),
     estado: text({ enum: ESTADOS_PAGO }).notNull().default("creado"),
     montoCop: integer().notNull(),
     moneda: text({ enum: ["COP", "USD"] }).notNull(),
-    /** Monto en la unidad que usa la pasarela: centavos para USD (PayPal), pesos para COP (Openpay, sin TRM). */
+    /** Monto en la unidad que usa la pasarela: centavos para USD (PayPal), pesos para COP (Bold, sin TRM). */
     montoMoneda: integer().notNull(),
     trm: numeric({ precision: 12, scale: 2 }),
     creadoEn: timestamp({ withTimezone: true }).notNull().defaultNow(),

@@ -1,36 +1,30 @@
 "use client";
 
-// Elección de pasarela: Bold u Openpay (pesos colombianos; la página ofrece solo una de las dos)
-// o PayPal (dólares). Si solo una está configurada, se muestra directamente sin selector.
+// Elección de pasarela: Bold (pesos colombianos) o PayPal (dólares). Si solo una está
+// configurada, se muestra directamente sin selector.
 import { useId, useState } from "react";
 
-type Opcion = "bold" | "openpay" | "paypal";
+type Opcion = "bold" | "paypal";
 
 const TEXTOS: Record<Opcion, { titulo: string; detalle: string }> = {
   bold: {
     titulo: "Pesos colombianos",
     detalle: "Tarjeta de crédito o débito, PSE, Nequi o Botón Bancolombia (Bold)",
   },
-  openpay: {
-    titulo: "Pesos colombianos",
-    detalle: "Tarjeta de crédito o débito, o PSE (Openpay)",
-  },
   paypal: { titulo: "Dólares", detalle: "Cuenta PayPal o tarjeta internacional" },
 };
 
 export function MedioPago({
-  bold = null,
-  openpay,
+  bold,
   paypal,
 }: {
   /** Contenido de cada medio, o null si no está disponible. */
-  bold?: React.ReactNode | null;
-  openpay: React.ReactNode | null;
+  bold: React.ReactNode | null;
   paypal: React.ReactNode | null;
 }) {
   const nombre = useId();
-  const contenido: Record<Opcion, React.ReactNode | null> = { bold, openpay, paypal };
-  const disponibles = (["bold", "openpay", "paypal"] as const).filter((o) => contenido[o]);
+  const contenido: Record<Opcion, React.ReactNode | null> = { bold, paypal };
+  const disponibles = (["bold", "paypal"] as const).filter((o) => contenido[o]);
   const [elegido, setElegido] = useState<Opcion>(disponibles[0] ?? "bold");
   if (disponibles.length === 0) return null;
   if (disponibles.length === 1) return <div className="mt-6">{contenido[disponibles[0]!]}</div>;

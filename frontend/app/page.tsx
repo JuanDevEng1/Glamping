@@ -15,7 +15,13 @@ import {
   claseBoton,
 } from "@/components/ui";
 import { formatoHora } from "@/lib/formato";
-import { enlaceMapa, enlaceWaze, enlaceWhatsApp, sitio } from "@/lib/sitio";
+import {
+  enlaceMapa,
+  enlaceMapaEmbebido,
+  enlaceWaze,
+  enlaceWhatsApp,
+  sitio,
+} from "@/lib/sitio";
 
 export const metadata: Metadata = {
   description:
@@ -31,30 +37,20 @@ const incluidos = [
   "Jacuzzi privado",
   "Malla catamarán para descansar al aire libre (hasta 180 kg)",
   "Ventanal con vista a las montañas",
+  "Telescopio para ver la luna y las estrellas",
+  "Sala de cine en el primer piso, con proyector y pantalla de 100 pulgadas",
 ];
 
 // TODO(cliente): confirmar experiencias, textos y si cada una es Incluido o Extra.
 // Por defecto "extra" para no prometer algo sin costo.
 const experiencias = [
   {
-    titulo: "Cultura cafetera",
-    texto: "Recorre una finca de la zona y conoce el café desde la semilla hasta la taza.",
-    foto: "Recolección de café en una finca vecina",
-    tipo: "extra",
-  },
-  {
     titulo: "Cabalgata",
     texto: "Un paseo a caballo por los caminos de la vereda, a tu ritmo.",
     foto: "Cabalgata por un camino rural entre montañas",
     tipo: "extra",
     enlace: { href: "/reservas", texto: "Agrégala al reservar" },
-  },
-  {
-    titulo: "Recorridos guiados",
-    texto: "Caminatas con guías locales por el bosque y los miradores cercanos.",
-    foto: "Sendero de bosque con niebla de la mañana",
-    tipo: "extra",
-  },
+  }
 ] as const;
 
 const galeria = [
@@ -285,15 +281,7 @@ export default async function Nosotros() {
           <Users size={24} strokeWidth={1.5} className="mt-1 shrink-0 text-verde" aria-hidden />
           <p className="max-w-[65ch]">
             La tarifa incluye {incluidas} personas. El glamping recibe hasta {maximo}, de cualquier
-            edad; desde la persona {incluidas + 1} se suma{" "}
-            {config ? (
-              <strong className="font-medium text-verde">
-                <Precio cop={config.precioPersonaExtra} trm={trmValor} />
-              </strong>
-            ) : (
-              "un valor adicional"
-            )}{" "}
-            por persona y por noche.
+            edad.
             {config && config.maxAdicionales > 0 && (
               <>
                 {" "}
@@ -394,7 +382,7 @@ export default async function Nosotros() {
         />
         <div className="grid gap-4 md:grid-cols-3 md:gap-6">
           {experiencias
-            .map((e) => ({ enlace: undefined, ...e }))
+            .map((e) => ({ ...e, enlace: e.enlace }))
             .map(({ titulo, texto, foto, tipo, enlace }) => (
               <Tarjeta key={titulo} borde="miel">
                 <FotoPendiente descripcion={foto} className="aspect-[3/2]" />
@@ -429,14 +417,16 @@ export default async function Nosotros() {
       </Seccion>
 
       {/* 7. Cómo llegar */}
-      {/* TODO(cliente): coordenadas exactas para el mapa, indicaciones y estado de la vía. */}
+      {/* TODO(cliente): indicaciones y estado de la vía. */}
       <Seccion id="como-llegar" fondo="verdeTinte">
         <EncabezadoSeccion id="como-llegar" overline="Ubicación" titulo="Cómo llegar" />
         <div className="grid gap-4 md:gap-6 lg:grid-cols-12">
-          <FotoPendiente
-            bloque
-            descripcion="Mapa de ubicación del glamping"
-            className="aspect-[4/3] lg:col-span-7 lg:aspect-auto lg:min-h-96"
+          <iframe
+            src={enlaceMapaEmbebido()}
+            title="Mapa con la ubicación de Lauburu Glamping"
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            className="aspect-[4/3] w-full rounded-block border-0 bg-niebla lg:col-span-7 lg:aspect-auto lg:min-h-96"
           />
           <Tarjeta className="lg:col-span-5">
             <dl className="divide-y divide-niebla">

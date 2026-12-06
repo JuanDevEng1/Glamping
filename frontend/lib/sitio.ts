@@ -28,11 +28,18 @@ export function enlaceWhatsApp(texto = "Hola, quiero información sobre Lauburu 
   return `https://wa.me/${sitio.whatsapp}?text=${encodeURIComponent(texto)}`;
 }
 
-// TODO(cliente): usar coordenadas exactas del glamping en lugar de la dirección.
+// Coordenadas exactas del glamping (latitud, longitud).
+const coordenadas = "5.121065,-75.543831";
+
 export function enlaceMapa() {
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(sitio.direccion)}`;
+  return `https://www.google.com/maps/search/?api=1&query=${coordenadas}`;
+}
+
+// Mapa embebido en un iframe; no necesita llave de API.
+export function enlaceMapaEmbebido() {
+  return `https://maps.google.com/maps?q=${coordenadas}&z=17&hl=es&output=embed`;
 }
 
 export function enlaceWaze() {
-  return `https://waze.com/ul?q=${encodeURIComponent(sitio.direccion)}&navigate=yes`;
+  return `https://waze.com/ul?ll=${coordenadas}&navigate=yes`;
 }

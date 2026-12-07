@@ -28,10 +28,6 @@ export const metadata: Metadata = {
     "Lauburu es un glamping privado en la Vereda Cuchilla del Salado, Manizales. Hasta 6 personas, jacuzzi, malla catamarán y vista a las montañas.",
 };
 
-// ---------------------------------------------------------------------------
-// Contenido de borrador. TODO(cliente): validar todos los textos marcados.
-// ---------------------------------------------------------------------------
-
 // TODO(cliente): confirmar la lista completa de lo que incluye la estadía.
 const incluidos = [
   "Jacuzzi privado",

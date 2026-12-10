@@ -6,7 +6,7 @@ const enlace = "underline-offset-4 hover:underline";
 
 export function Footer() {
   return (
-    <footer className="on-dark bg-verde py-12 text-small text-crema md:py-16">
+    <footer className="on-dark bg-verde pt-12 text-small text-crema md:pt-16">
       <Container className="grid gap-8 md:grid-cols-3">
         <div>
           {/* TODO(marca): reemplazar por el logo negativo de public/brand/ (mínimo 140 px). */}
@@ -65,6 +65,14 @@ export function Footer() {
           RNT {sitio.rnt} · © {new Date().getFullYear()} {sitio.nombre}
         </p>
       </Container>
+
+      {/* Decorativo: ondas animadas bajo todo el texto (estilos en globals.css). */}
+      <div aria-hidden="true" className="footer-ondas mt-16 md:mt-24">
+        <div className="footer-ondas-pista">
+          <div className="footer-onda footer-onda-terracota" />
+          <div className="footer-onda footer-onda-miel" />
+        </div>
+      </div>
     </footer>
   );
 }

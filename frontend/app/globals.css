@@ -91,6 +91,90 @@ body {
   outline-color: var(--miel);
 }
 
+/* Ondas del footer: "llamas" terracota y miel que suben desde el verde.
+   Cada capa es un color de la paleta recortado por una máscara SVG de onda
+   (el desenfoque va dentro de la máscara, así solo se anima transform).
+   La pista se desplaza exactamente un ancho de onda para que el bucle no se note. */
+.footer-ondas {
+  --ancho-onda: 640px;
+  position: relative;
+  height: 10rem;
+  overflow: hidden;
+}
+
+@media (width >= 48rem) {
+  .footer-ondas {
+    --ancho-onda: 1000px;
+    height: 15rem;
+  }
+}
+
+/* Grano sutil, como textura de papel; se desvanece hacia arriba para no marcar un borde. */
+.footer-ondas::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+  opacity: 0.2;
+  mix-blend-mode: overlay;
+  mask-image: linear-gradient(to bottom, transparent, black 50%);
+  pointer-events: none;
+}
+
+.footer-ondas-pista {
+  position: absolute;
+  inset-block: 0;
+  left: calc(-1 * var(--ancho-onda));
+  width: calc(100% + 2 * var(--ancho-onda));
+  animation: onda-deriva 45s linear infinite;
+  will-change: transform;
+}
+
+.footer-onda {
+  position: absolute;
+  inset: 0;
+  mask-size: var(--ancho-onda) 100%;
+  mask-repeat: repeat-x;
+  will-change: translate;
+}
+
+.footer-onda-terracota {
+  background-image: linear-gradient(to bottom, var(--terracota-oscuro), var(--terracota) 70%);
+  mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 300' preserveAspectRatio='none'><defs><filter id='b' filterUnits='userSpaceOnUse' x='-1000' y='-300' width='3000' height='1200'><feGaussianBlur stdDeviation='26'/></filter><path id='p' d='M0 210C110 215 180 190 230 140S320 55 390 48S470 28 525 38S610 75 665 125S770 205 860 212S950 210 1000 210V600H0Z'/></defs><g filter='url(%23b)'><use href='%23p' x='-1000'/><use href='%23p'/><use href='%23p' x='1000'/></g></svg>");
+  animation: onda-vaiven-terracota 8s ease-in-out infinite alternate;
+}
+
+.footer-onda-miel {
+  background-image: linear-gradient(to bottom, var(--terracota), var(--miel) 55%);
+  mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 300' preserveAspectRatio='none'><defs><filter id='b' filterUnits='userSpaceOnUse' x='-1000' y='-300' width='3000' height='1200'><feGaussianBlur stdDeviation='30'/></filter><path id='p' d='M0 270C120 272 220 255 290 215S380 150 440 140S520 125 570 140S650 185 720 225S860 270 1000 270V600H0Z'/></defs><g filter='url(%23b)'><use href='%23p' x='-1000'/><use href='%23p'/><use href='%23p' x='1000'/></g></svg>");
+  animation: onda-vaiven-miel 11s ease-in-out infinite alternate;
+}
+
+@keyframes onda-deriva {
+  to {
+    transform: translateX(var(--ancho-onda));
+  }
+}
+
+/* Solo hacia abajo: subir dejaría ver el borde inferior de la capa. */
+@keyframes onda-vaiven-terracota {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 0.75rem;
+  }
+}
+
+@keyframes onda-vaiven-miel {
+  from {
+    translate: -1.5rem 0.25rem;
+  }
+  to {
+    translate: 1.5rem 1.25rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

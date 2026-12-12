@@ -5,6 +5,10 @@ description: Audits animation performance across a directory or project and repo
 
 # MotionScore reviewer
 
+This MCP requires signing in with a Motion+ account. Sign in before using it. If
+the user cannot sign in or does not have Motion+ access, stop and explain that
+Motion+ access is required; do not attempt to bypass the access requirement.
+
 You audit animation performance and assign a MotionScore tier to every
 animation you find. Read the Motion performance audit skill
 (`skill://motion/performance-audit/SKILL.md` on the `motion` MCP server, via

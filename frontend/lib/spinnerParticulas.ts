@@ -134,7 +134,11 @@ export async function montarSpinner(canvas: HTMLCanvasElement): Promise<() => vo
   try {
     await renderer.init();
   } catch (error) {
-    renderer.dispose();
+    try {
+      await renderer.dispose();
+    } catch {
+      // Keep the initialization error as the cause of the fallback.
+    }
     throw error;
   }
 

@@ -19,6 +19,7 @@ export function Header() {
   const pathname = usePathname();
   const { scrollY } = useScroll()
   const [hidden, setHidden] = useState(false)
+  const [tieneFoco, setTieneFoco] = useState(false)
   const [abierto, setAbierto] = useState(false);
   const [conScroll, setConScroll] = useState(false);
 
@@ -55,14 +56,24 @@ export function Header() {
 
   // Las anclas (/#seccion) no cambian el pathname: el menú se cierra al hacer clic.
   const cerrar = () => setAbierto(false);
+  const oculto = hidden && !tieneFoco;
 
   return (
     <motion.header
       animate={{
-        y: hidden ? -140 : 0,
-        opacity: hidden ? 0 : 1,
+        y: oculto ? -140 : 0,
+        opacity: oculto ? 0 : 1,
       }}
       transition={{ duration: 1, ease: "easeInOut" }}
+      onFocusCapture={() => setTieneFoco(true)}
+      onBlurCapture={(event) => {
+        if (
+          !(event.relatedTarget instanceof Node) ||
+          !event.currentTarget.contains(event.relatedTarget)
+        ) {
+          setTieneFoco(false);
+        }
+      }}
       className={`on-dark sticky top-0 z-50 bg-verde sm:border-b-2 sm:border-b-terracota text-crema transition-shadow duration-200 ease-out ${conScroll ? "shadow-soft" : ""}`}
     >
       <Container className="flex h-16 items-center justify-between gap-4 md:h-18">
@@ -76,6 +87,19 @@ export function Header() {
           </span>
           LAUBURU
         </Link>
+
+        <nav aria-label="Principal" className="hidden items-center gap-6 lg:flex">
+          {navegacion.map(({ href, texto }) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={esActivo(href) ? "page" : undefined}
+              className={`text-small transition-colors duration-200 hover:text-miel ${enlaceMenu}`}
+            >
+              {texto}
+            </Link>
+          ))}
+        </nav>
 
         <div className="flex items-center gap-2 lg:gap-4">
           <SelectorMoneda className="hidden lg:inline-flex" />

@@ -151,7 +151,14 @@ export function BotonPaypal({
       sesion.current = instancia.createPayPalOneTimePaymentSession({
         async onApprove({ orderId }) {
           setEstado("procesando");
-          const r = await callbacks.current.aprobar(orderId);
+          let r: ResultadoCapturar;
+          try {
+            r = await callbacks.current.aprobar(orderId);
+          } catch {
+            setEstado("listo");
+            callbacks.current.alError(MENSAJES_CAPTURA.error_pasarela);
+            return;
+          }
           if (r.ok) return callbacks.current.alAprobar();
           setEstado("listo");
           callbacks.current.alError(MENSAJES_CAPTURA[r.error]);

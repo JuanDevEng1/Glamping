@@ -8,8 +8,9 @@
 // con el monto de la BD; aquí solo se abre el checkout. Al terminar, Bold redirige a
 // `redirectionUrl` (la página de confirmación, que consulta el estado en la BD).
 import { useEffect, useState } from "react";
-import { CreditCard } from "lucide-react";
 import type { ResultadoBold } from "@lauburu/backend/pagos";
+import { CapaCarga } from "@/components/Cargador";
+import { IconoTDesign } from "@/components/IconoTDesign";
 import { claseBoton } from "@/components/ui";
 
 type ConfigCheckout = {
@@ -119,20 +120,23 @@ export function BotonBold({
   }
 
   return (
-    <button
-      type="button"
-      onClick={pagar}
-      disabled={estado !== "listo"}
-      className={`${claseBoton("primario")} w-full sm:w-auto`}
-    >
-      <CreditCard size={20} strokeWidth={1.5} aria-hidden />
-      <span aria-live="polite">
-        {estado === "cargando"
-          ? "Cargando Bold…"
-          : estado === "abriendo"
-            ? "Abriendo el pago…"
-            : textoBoton}
-      </span>
-    </button>
+    <>
+      <CapaCarga visible={estado === "abriendo"} mensaje="Abriendo el pago seguro…" />
+      <button
+        type="button"
+        onClick={pagar}
+        disabled={estado !== "listo"}
+        className={`${claseBoton("primario")} w-full sm:w-auto`}
+      >
+        <IconoTDesign name="creditcard" size={20} strokeWidth={1.5} />
+        <span aria-live="polite">
+          {estado === "cargando"
+            ? "Cargando Bold…"
+            : estado === "abriendo"
+              ? "Abriendo el pago…"
+              : textoBoton}
+        </span>
+      </button>
+    </>
   );
 }

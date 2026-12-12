@@ -3,8 +3,8 @@
 // Calendario de precios por noche (wireframe 1). Precios y disponibilidad vienen de
 // /api/calendario: aquí no se calcula ningún precio. 1 mes en móvil, 2 en desktop.
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { diaSemana, sumarDias, type DiaCalendario } from "@lauburu/backend/precios";
+import { IconoTDesign } from "@/components/IconoTDesign";
 import { useMoneda } from "@/components/Moneda";
 import { formatoFechaDia, formatoMes, formatoPrecio, formatoPrecioCorto } from "@/lib/formato";
 
@@ -236,7 +236,7 @@ export function Calendario({ hoy, llegada, salida, incluidos, trm, version, onCa
   }
 
   const botonMes =
-    "inline-flex size-11 items-center justify-center rounded-full border-[1.5px] border-verde text-verde transition-colors duration-200 hover:bg-verde hover:text-crema disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-verde";
+    "inline-flex size-11 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-verde text-verde transition-[color,background-color,transform] duration-200 enabled:hover:-translate-y-0.5 hover:bg-verde hover:text-crema disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:bg-transparent disabled:hover:text-verde";
 
   return (
     <div>
@@ -248,7 +248,7 @@ export function Calendario({ hoy, llegada, salida, incluidos, trm, version, onCa
           className={botonMes}
           aria-label="Mes anterior"
         >
-          <ChevronLeft size={20} strokeWidth={1.5} />
+          <IconoTDesign name="chevron-left" size={20} strokeWidth={1.5} />
         </button>
         <p className="text-center text-small">Precio por noche para {incluidos} personas</p>
         <button
@@ -258,7 +258,7 @@ export function Calendario({ hoy, llegada, salida, incluidos, trm, version, onCa
           className={botonMes}
           aria-label="Mes siguiente"
         >
-          <ChevronRight size={20} strokeWidth={1.5} />
+          <IconoTDesign name="chevron-right" size={20} strokeWidth={1.5} />
         </button>
       </div>
 

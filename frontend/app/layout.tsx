@@ -5,6 +5,7 @@ import { Header } from "@/components/Header";
 import { trmParaCobro } from "@lauburu/backend/moneda";
 import { MonedaProvider } from "@/components/Moneda";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { NotificacionesProvider } from "@/components/Notificaciones";
 import "./globals.css";
 
 // Páginas estáticas que se regeneran cada hora (configuración de precios y TRM).
@@ -46,12 +47,14 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           Saltar al contenido
         </a>
         <MonedaProvider trm={trm}>
-          <Header />
-          <main id="contenido" className="flex-1">
-            {children}
-          </main>
-          <Footer />
-          <WhatsAppButton />
+          <NotificacionesProvider>
+            <Header />
+            <main id="contenido" className="flex-1">
+              {children}
+            </main>
+            <Footer />
+            <WhatsAppButton />
+          </NotificacionesProvider>
         </MonedaProvider>
       </body>
     </html>

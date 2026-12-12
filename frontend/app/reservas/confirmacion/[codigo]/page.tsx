@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CircleCheck, Clock, Home, Info, MapPin } from "lucide-react";
 import { obtenerConfiguracion } from "@lauburu/backend/db";
 import { obtenerReservaPublica } from "@lauburu/backend/reservas";
 import { detalleAdicionales, diasEntre, textoPersonas } from "@lauburu/backend/precios";
+import { Cargador } from "@/components/Cargador";
 import { Container } from "@/components/Container";
+import { IconoTDesign } from "@/components/IconoTDesign";
 import {
   CopiarCodigo,
   RefrescoAutomatico,
@@ -56,20 +57,22 @@ export default async function ConfirmacionReserva({
             {/* Estado */}
             <Tarjeta borde={confirmada ? "miel" : "niebla"} className="text-center">
               {confirmada ? (
-                <CircleCheck
+                <IconoTDesign
+                  name="check-circle"
                   size={48}
                   strokeWidth={1.5}
                   className="mx-auto text-verde"
-                  aria-hidden
                 />
               ) : pendiente ? (
-                <Clock size={48} strokeWidth={1.5} className="mx-auto text-verde" aria-hidden />
+                <div className="flex justify-center">
+                  <Cargador tamano={120} />
+                </div>
               ) : (
-                <Info
+                <IconoTDesign
+                  name="info-circle"
                   size={48}
                   strokeWidth={1.5}
                   className="mx-auto text-terracota-oscuro"
-                  aria-hidden
                 />
               )}
               <h1 id="confirmacion-titulo" className="mt-4 font-serif text-h1 text-verde">
@@ -111,7 +114,6 @@ export default async function ConfirmacionReserva({
             {confirmada && (
               <SubirDocumento codigo={reserva.codigo} recibido={reserva.documentoRecibido} />
             )}
-
 
             {/* Resumen */}
             <Tarjeta>
@@ -185,15 +187,20 @@ export default async function ConfirmacionReserva({
               <h2 className="font-serif text-h3 text-verde">¿Qué sigue?</h2>
               <div className="mt-4 flex flex-col gap-3">
                 <Link href="/#como-llegar" className={`${claseBoton("secundario")} w-full`}>
-                  <MapPin size={20} strokeWidth={1.5} aria-hidden /> Cómo llegar
+                  <IconoTDesign name="map-location" size={20} strokeWidth={1.5} /> Cómo llegar
                 </Link>
                 <Link href="/" className={`${claseBoton("secundario")} w-full`}>
-                  <Home size={20} strokeWidth={1.5} aria-hidden /> Volver al inicio
+                  <IconoTDesign name="home" size={20} strokeWidth={1.5} /> Volver al inicio
                 </Link>
               </div>
             </Tarjeta>
             <p className="flex items-start gap-3 rounded-card border border-miel bg-blanco p-4 text-small">
-              <Info size={20} strokeWidth={1.5} className="shrink-0 text-verde" aria-hidden />
+              <IconoTDesign
+                name="info-circle"
+                size={20}
+                strokeWidth={1.5}
+                className="shrink-0 text-verde"
+              />
               <span>
                 Si no ves nuestro correo, revisa la carpeta de spam. ¿Dudas? Escríbenos por{" "}
                 <a

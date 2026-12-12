@@ -1,10 +1,13 @@
-import type { Metadata } from "next";
 import Link from "next/link";
-import { Check, MapPin, Route, TriangleAlert, Users } from "lucide-react";
-import { obtenerConfiguracion } from "@lauburu/backend/db";
-import { trmParaCobro } from "@lauburu/backend/moneda";
+import Image from "next/image";
+import type { Metadata } from "next";
+import { formatoHora } from "@/lib/formato";
+import * as motion from "motion/react-client";
 import { Container } from "@/components/Container";
+import { trmParaCobro } from "@lauburu/backend/moneda";
+import { IconoTDesign } from "@/components/IconoTDesign";
 import { NotaMoneda, Precio } from "@/components/Moneda";
+import { obtenerConfiguracion } from "@lauburu/backend/db";
 import {
   Chip,
   EncabezadoSeccion,
@@ -14,14 +17,7 @@ import {
   Tarjeta,
   claseBoton,
 } from "@/components/ui";
-import { formatoHora } from "@/lib/formato";
-import {
-  enlaceMapa,
-  enlaceMapaEmbebido,
-  enlaceWaze,
-  enlaceWhatsApp,
-  sitio,
-} from "@/lib/sitio";
+import { enlaceMapa, enlaceMapaEmbebido, enlaceWaze, enlaceWhatsApp, sitio } from "@/lib/sitio";
 
 export const metadata: Metadata = {
   description:
@@ -46,7 +42,7 @@ const experiencias = [
     foto: "Cabalgata por un camino rural entre montañas",
     tipo: "extra",
     enlace: { href: "/reservas", texto: "Agrégala al reservar" },
-  }
+  },
 ] as const;
 
 const galeria = [
@@ -72,7 +68,6 @@ const respuestaPorWhatsApp = (
   </p>
 );
 
-// ---------------------------------------------------------------------------
 
 export default async function Nosotros() {
   const [config, trm] = await Promise.all([obtenerConfiguracion(), trmParaCobro()]);
@@ -151,21 +146,33 @@ export default async function Nosotros() {
       >
         <Container>
           <div className="mx-auto max-w-3xl text-center">
-            <p className="text-overline font-medium text-miel">{sitio.descriptiva}</p>
-            <h1 id="portada-titulo" className="mt-4 font-serif text-h1">
+            <motion.h1
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
+              transition={{ duration: 1 }}
+              viewport={{ amount: 1, margin: "-20px" }}
+              id="portada-titulo"
+              className="mt-4 font-serif text-h1">
               Tu refugio entre las montañas de Manizales
-            </h1>
-            <p className="mx-auto mt-6 max-w-[65ch] opacity-85">
+            </motion.h1>
+            <motion.p
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
+              transition={{ duration: 0.5 }}
+              viewport={{ amount: 1, margin: "-20px" }}
+              className="mx-auto mt-6 max-w-[65ch] opacity-85">
               Un glamping privado para desconectarte, con espacio para hasta {maximo} personas.
-            </p>
-            <div className="mt-8 flex flex-col items-center gap-6 sm:flex-row sm:justify-center">
+            </motion.p>
+            <motion.div whileHover={{ scale: 1.1 }} transition={{ delay: 0.2 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
               <Link href="/reservas" className={`${claseBoton("primario")} w-full sm:w-auto`}>
                 Ver disponibilidad
               </Link>
+            </motion.div>
+            <motion.div whileHover={{ scale: 1.1 }} transition={{ delay: 0.1 }} className="mt-8 flex flex-col items-center gap-6 sm:flex-row sm:justify-center">
               <a href="#como-llegar" className={claseBoton("textoSobreVerde")}>
                 Cómo llegar
               </a>
-            </div>
+            </motion.div>
           </div>
         </Container>
       </section>
@@ -174,11 +181,12 @@ export default async function Nosotros() {
       {/* TODO(cliente): reemplazar por la historia real del glamping. */}
       <Seccion id="nosotros">
         <div className="grid items-center gap-8 md:grid-cols-2 md:gap-12">
-          <FotoPendiente
-            descripcion="Los anfitriones frente al glamping"
-            className="aspect-[4/5] md:order-last md:aspect-[3/2]"
-          />
-          <div>
+          <motion.div
+            initial={{ opacity: 0, y: 50 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+            viewport={{ amount: 1, margin: "-20px" }}
+          >
             <p className="text-overline font-medium text-terracota-oscuro">QUIÉNES SOMOS</p>
             <h2 id="nosotros-titulo" className="mt-2 font-serif text-h2 text-verde">
               Un lugar hecho para descansar
@@ -192,10 +200,23 @@ export default async function Nosotros() {
               </p>
               <p>Aquí no hay prisa: solo tú, tu gente y el paisaje cafetero.</p>
             </div>
-            <a href="#alojamiento" className={`${claseBoton("texto")} mt-6 inline-block`}>
-              Conoce el alojamiento
-            </a>
-          </div>
+            <motion.div whileHover={{ background: "bg-niebla" }} className="mt-8">
+              <a href="#alojamiento" className={`${claseBoton("texto")} mt-6 inline-block`}>
+                Conoce el alojamiento
+              </a>
+            </motion.div>
+          </motion.div>
+          <motion.div
+            initial={{ opacity: 0, y: 50 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+            viewport={{ amount: 1, margin: "10px" }}
+          >
+            <FotoPendiente
+              descripcion="Los anfitriones frente al glamping"
+              className="aspect-4/5 md:order-last md:aspect-3/2"
+            />
+          </motion.div>
         </div>
       </Seccion>
 
@@ -207,43 +228,75 @@ export default async function Nosotros() {
           titulo="Todo el glamping para ti"
           subtitulo="Es un solo alojamiento privado: no compartes espacios con otros huéspedes."
         />
-        <Tarjeta className="grid gap-6 lg:grid-cols-12">
-          <div className="space-y-2 lg:col-span-7">
-            <FotoPendiente
-              descripcion="Vista general del glamping con las montañas al fondo"
-              className="aspect-[3/2]"
-            />
-            <div className="grid grid-cols-4 gap-2">
+        <Tarjeta className="grid gap-3 lg:grid-cols-12">
+          <div className="space-y-1 lg:col-span-7">
+            <motion.div
+              initial={{ opacity: 0, x: 20 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.4 }}
+              viewport={{ amount: 0.5 }}
+            >
+              <FotoPendiente
+                descripcion="Vista general del glamping con las montañas al fondo"
+                className="aspect-3/2"
+              />
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4 }}
+              viewport={{ amount: 0.5, margin: "-40px" }}
+              className="grid grid-cols-4 gap-2"
+            >
               {["Jacuzzi", "Malla", "Ventanal", "Interior"].map((foto) => (
                 <FotoPendiente key={foto} descripcion={foto} className="aspect-square" />
               ))}
-            </div>
+            </motion.div>
           </div>
-
           <div className="flex flex-col justify-between gap-6 lg:col-span-5 lg:border-l lg:border-niebla lg:pl-6">
             <div>
-              <h3 className="font-serif text-h3 text-verde">Tu refugio privado</h3>
-              <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-niebla px-3 py-1 text-small text-verde">
-                <Users size={16} strokeWidth={1.5} aria-hidden />
+              <motion.h3
+                initial={{ opacity: 0 }}
+                whileInView={{ opacity: 1 }}
+                viewport={{ margin: "-90px" }}
+                transition={{ duration: 0.4 }}
+                className="font-serif text-h3 text-verde">Tu refugio privado</motion.h3>
+              <motion.p
+                initial={{ opacity: 0, x: 50 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ margin: "-90px" }}
+                transition={{ duration: 0.4 }}
+                className="mt-3 inline-flex items-center gap-2 rounded-full border border-niebla px-3 py-1 text-small text-verde">
+                <IconoTDesign name="usergroup" size={16} strokeWidth={1.5} />
                 Hasta {maximo} personas
-              </p>
+              </motion.p>
               <p className="mt-6 text-overline font-medium text-terracota-oscuro">INCLUIDO</p>
               <ul className="mt-3 space-y-2">
                 {incluidos.map((item) => (
-                  <li key={item} className="flex items-center gap-2">
-                    <Check
+                  <motion.li
+                    initial={{ opacity: 0, x: 50 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ margin: "-90px" }}
+                    transition={{ duration: 0.4 }}
+                    key={item} className="flex items-center gap-2">
+                    <IconoTDesign
+                      name="check"
                       size={20}
                       strokeWidth={1.5}
                       className="shrink-0 text-verde"
-                      aria-hidden
                     />
                     {item}
-                  </li>
+                  </motion.li>
                 ))}
               </ul>
             </div>
 
-            <div className="flex flex-col gap-4 border-t border-niebla pt-6 sm:flex-row sm:items-center sm:justify-between lg:flex-col lg:items-start">
+            <motion.div
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
+              viewport={{ margin: "-90px" }}
+              transition={{ duration: 0.4 }}
+              className="flex flex-col gap-4 border-t border-niebla pt-6 sm:flex-row sm:items-center sm:justify-between lg:flex-col lg:items-start">
               {config ? (
                 <p>
                   <span className="block text-small">Desde</span>
@@ -258,7 +311,7 @@ export default async function Nosotros() {
               <Link href="/reservas" className={`${claseBoton("primario")} w-full sm:w-auto`}>
                 Reservar
               </Link>
-            </div>
+            </motion.div>
           </div>
         </Tarjeta>
       </Seccion>
@@ -273,8 +326,18 @@ export default async function Nosotros() {
           subtitulo="El precio de cada noche depende del día y la temporada. En el calendario de reservas ves el valor exacto antes de pagar."
         />
 
-        <div className="flex items-start gap-4 rounded-card border border-miel bg-blanco p-5 md:p-6">
-          <Users size={24} strokeWidth={1.5} className="mt-1 shrink-0 text-verde" aria-hidden />
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ amount: 0.8, margin: "-50px" }}
+          transition={{ duration: 0.4 }}
+          className="flex items-start gap-4 rounded-card border border-miel bg-gray-200 p-5 md:p-6">
+          <IconoTDesign
+            name="usergroup"
+            size={24}
+            strokeWidth={1.5}
+            className="mt-1 shrink-0 text-verde"
+          />
           <p className="max-w-[65ch]">
             La tarifa incluye {incluidas} personas. El glamping recibe hasta {maximo}, de cualquier
             edad.
@@ -293,177 +356,281 @@ export default async function Nosotros() {
               </>
             )}
           </p>
-        </div>
-
+        </motion.div>
         <div className="mt-4 grid gap-4 md:mt-6 md:grid-cols-2 md:gap-6 lg:grid-cols-4">
-          <Tarjeta className="flex flex-col justify-between gap-6">
-            <div>
-              <p className="text-overline font-medium text-terracota-oscuro">DOMINGO A JUEVES</p>
-              <h3 className="mt-2 font-serif text-h3 text-verde">Entre semana</h3>
-              <p className="mt-2 text-small">
-                Noches de domingo a jueves, la opción más tranquila.
-              </p>
-            </div>
-            {config && (
-              <p className="border-t border-niebla pt-4 font-bold text-verde">
-                <Precio cop={config.precioBase} trm={trmValor} />
-                <span className="font-normal text-cafe"> / noche</span>
-              </p>
-            )}
-          </Tarjeta>
-          <Tarjeta className="flex flex-col justify-between gap-6">
-            <div>
-              <p className="text-overline font-medium text-terracota-oscuro">
-                VIERNES, SÁBADO Y PUENTES
-              </p>
-              <h3 className="mt-2 font-serif text-h3 text-verde">Fin de semana</h3>
-              <p className="mt-2 text-small">
-                Noches de viernes y sábado, y la noche anterior a un festivo.
-              </p>
-            </div>
-            {config && (
-              <p className="border-t border-niebla pt-4 font-bold text-verde">
-                <Precio cop={config.precioAlto} trm={trmValor} />
-                <span className="font-normal text-cafe"> / noche</span>
-              </p>
-            )}
-          </Tarjeta>
-          <Tarjeta className="flex flex-col justify-between gap-6">
-            <div>
-              <p className="text-overline font-medium text-terracota-oscuro">VACACIONES</p>
-              <h3 className="mt-2 font-serif text-h3 text-verde">Temporada alta</h3>
-              <p className="mt-2 text-small">
-                Diciembre y enero, Semana Santa y vacaciones de mitad de año.
-              </p>
-            </div>
-            {config && (
-              <p className="border-t border-niebla pt-4 font-bold text-verde">
-                <Precio cop={config.precioTemporada} trm={trmValor} />
-                <span className="font-normal text-cafe"> / noche</span>
-              </p>
-            )}
-          </Tarjeta>
-          <Tarjeta className="flex flex-col justify-between gap-6">
-            <div>
-              <p className="text-overline font-medium text-terracota-oscuro">NOCHES PUNTUALES</p>
-              <h3 className="mt-2 font-serif text-h3 text-verde">Fecha especial</h3>
-              <p className="mt-2 text-small">
-                Nochebuena, 31 de diciembre, Día de la Madre, Día del Padre, Amor y Amistad y otras
-                noches de celebración. Las verás marcadas en el calendario.
-              </p>
-            </div>
-            {config && (
-              <p className="border-t border-niebla pt-4 font-bold text-verde">
-                <Precio cop={config.precioFechaEspecial} trm={trmValor} />
-                <span className="font-normal text-cafe"> / noche</span>
-              </p>
-            )}
-          </Tarjeta>
+          <motion.div
+            initial={{ opacity: 0, x: 10, y: 10 }}
+            whileInView={{ opacity: 1, x: 0, y: 0 }}
+            viewport={{ amount: 0.8, margin: "-50px" }}
+            transition={{ duration: 0.4 }}
+          >
+            <Tarjeta className="flex flex-col justify-between gap-6">
+              <div>
+                <p className="text-overline font-medium text-terracota-oscuro">DOMINGO A JUEVES</p>
+                <h3 className="mt-2 font-serif text-h3 text-verde">Entre semana</h3>
+                <p className="mt-2 text-small">
+                  Noches de domingo a jueves, la opción más tranquila.
+                </p>
+              </div>
+              {config && (
+                <p className="border-t border-niebla pt-4 font-bold text-verde">
+                  <Precio cop={config.precioBase} trm={trmValor} />
+                  <span className="font-normal text-cafe"> / noche</span>
+                </p>
+              )}
+            </Tarjeta>
+          </motion.div>
+          <motion.div
+            initial={{ opacity: 0, x: -10, y: 10 }}
+            whileInView={{ opacity: 1, x: 0, y: 0 }}
+            viewport={{ amount: 0.8, margin: "-50px" }}
+            transition={{ duration: 0.4 }}
+          >
+            <Tarjeta className="flex flex-col justify-between gap-6">
+              <div>
+                <p className="text-overline font-medium text-terracota-oscuro">
+                  VIERNES, SÁBADO Y PUENTES
+                </p>
+                <h3 className="mt-2 font-serif text-h3 text-verde">Fin de semana</h3>
+                <p className="mt-2 text-small">
+                  Noches de viernes y sábado, y la noche anterior a un festivo.
+                </p>
+              </div>
+              {config && (
+                <p className="border-t border-niebla pt-4 font-bold text-verde">
+                  <Precio cop={config.precioAlto} trm={trmValor} />
+                  <span className="font-normal text-cafe"> / noche</span>
+                </p>
+              )}
+            </Tarjeta>
+          </motion.div>
+          <motion.div
+            initial={{ opacity: 0, x: 10, y: -10 }}
+            whileInView={{ opacity: 1, x: 0, y: 0 }}
+            viewport={{ amount: 0.8, margin: "-50px" }}
+            transition={{ duration: 0.4 }}
+          >
+            <Tarjeta className="flex flex-col justify-between gap-6">
+              <div>
+                <p className="text-overline font-medium text-terracota-oscuro">VACACIONES</p>
+                <h3 className="mt-2 font-serif text-h3 text-verde">Temporada alta</h3>
+                <p className="mt-2 text-small">
+                  Diciembre y enero, Semana Santa y vacaciones de mitad de año.
+                </p>
+              </div>
+              {config && (
+                <p className="border-t border-niebla pt-4 font-bold text-verde">
+                  <Precio cop={config.precioTemporada} trm={trmValor} />
+                  <span className="font-normal text-cafe"> / noche</span>
+                </p>
+              )}
+            </Tarjeta>
+          </motion.div>
+          <motion.div
+            initial={{ opacity: 0, x: -10, y: -10 }}
+            whileInView={{ opacity: 1, x: 0, y: 0 }}
+            viewport={{ amount: 0.8, margin: "-50px" }}
+            transition={{ duration: 0.4 }}
+          >
+            <Tarjeta className="flex flex-col justify-between gap-6">
+              <div>
+                <p className="text-overline font-medium text-terracota-oscuro">NOCHES PUNTUALES</p>
+                <h3 className="mt-2 font-serif text-h3 text-verde">Fecha especial</h3>
+                <p className="mt-2 text-small">
+                  Nochebuena, 31 de diciembre, Día de la Madre, Día del Padre, Amor y Amistad y otras
+                  noches de celebración. Las verás marcadas en el calendario.
+                </p>
+              </div>
+              {config && (
+                <p className="border-t border-niebla pt-4 font-bold text-verde">
+                  <Precio cop={config.precioFechaEspecial} trm={trmValor} />
+                  <span className="font-normal text-cafe"> / noche</span>
+                </p>
+              )}
+            </Tarjeta>
+          </motion.div>
         </div>
 
         <NotaMoneda trm={trm} className="mt-4 max-w-[65ch]" />
 
-        <Link href="/reservas" className={`${claseBoton("secundario")} mt-8 w-full sm:w-auto`}>
-          Ver calendario
-        </Link>
+        <motion.div
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
+          viewport={{ amount: 0.8, margin: "-50px" }}
+          transition={{ duration: 0.4 }}>
+          <Link href="/reservas" className={`${claseBoton("secundario")} mt-8 w-full sm:w-auto hover:scale-110 transition-all duration-100`}>
+            Ver calendario
+          </Link>
+        </motion.div>
       </Seccion>
 
       {/* 5. Experiencias */}
-      <Seccion id="experiencias" fondo="verdeTinte">
+      <Seccion
+        id="experiencias"
+        fondo="verdeTinte"
+        decoracion={
+          <div className="absolute inset-y-0 -right-40 flex items-center md:-right-144">
+            <div className="rose-mesh-rotacion w-md max-w-none md:w-352">
+              <Image
+                src="/brand/rose-mesh-2026-12-11-raw.svg"
+                alt=""
+                width={508}
+                height={502}
+                className="h-auto w-full"
+              />
+            </div>
+          </div>
+        }
+      >
         <EncabezadoSeccion
           id="experiencias"
           overline="Experiencias"
           titulo="Vive el paisaje cafetero"
           subtitulo="Plan para complementar tu estadía, con fincas y guías de la zona."
         />
-        <div className="grid gap-4 md:grid-cols-3 md:gap-6">
-          {experiencias
-            .map((e) => ({ ...e, enlace: e.enlace }))
-            .map(({ titulo, texto, foto, tipo, enlace }) => (
-              <Tarjeta key={titulo} borde="miel">
-                <FotoPendiente descripcion={foto} className="aspect-[3/2]" />
-                <div className="mt-4 flex items-start justify-between gap-4">
-                  <h3 className="font-serif text-h3 text-verde">{titulo}</h3>
-                  <Chip tipo={tipo} />
-                </div>
-                <p className="mt-2 text-small">{texto}</p>
-                {enlace && (
-                  <Link href={enlace.href} className={`${claseBoton("texto")} mt-3 inline-block`}>
-                    {enlace.texto}
-                  </Link>
-                )}
-              </Tarjeta>
-            ))}
+        <div className="grid items-center gap-8 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+          <motion.div
+            className="grid gap-4 md:gap-6"
+            initial={{ opacity: 0, y: -10 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ amount: 0.6 }}
+            transition={{ duration: 0.4 }}
+          >
+            {experiencias
+              .map((e) => ({ ...e, enlace: e.enlace }))
+              .map(({ titulo, texto, foto, tipo, enlace }) => (
+                <Tarjeta key={titulo} borde="miel">
+                  <FotoPendiente descripcion={foto} className="aspect-3/2" />
+                  <div className="mt-4 flex items-start justify-between gap-4">
+                    <h3 className="font-serif text-h3 text-verde">{titulo}</h3>
+                    <Chip tipo={tipo} />
+                  </div>
+                  <p className="mt-2 text-small">{texto}</p>
+                  {enlace && (
+                    <Link href={enlace.href} className={`${claseBoton("texto")} mt-3 inline-block`}>
+                      {enlace.texto}
+                    </Link>
+                  )}
+                </Tarjeta>
+              ))}
+          </motion.div>
         </div>
       </Seccion>
 
       {/* 6. Galería */}
       {/* TODO(fase 1): lightbox cuando lleguen las fotos reales. */}
       <Seccion id="galeria">
-        <EncabezadoSeccion id="galeria" overline="Galería" titulo="Así se ve Lauburu" />
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-4">
-          {galeria.map(({ foto, ancha }) => (
-            <FotoPendiente
-              key={foto}
-              descripcion={foto}
-              className={ancha ? "col-span-2 aspect-video" : "aspect-[4/5]"}
-            />
-          ))}
-        </div>
-      </Seccion>
+        <motion.div
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
+          viewport={{ amount: 0.2, margin: "-70px" }}
+          transition={{ duration: 0.4 }}>
+          <EncabezadoSeccion id="galeria" overline="Galería" titulo="Así se ve Lauburu" />
+        </motion.div>
+        <motion.div
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
+          transition={{ duration: 0.4 }}
+          viewport={{ amount: 0.2, margin: "-70px" }}
+        >
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-4">
+            {galeria.map(({ foto, ancha }) => (
+              <FotoPendiente
+                key={foto}
+                descripcion={foto}
+                className={ancha ? "col-span-2" : "aspect-4/5"}
+              />
+            ))}
+          </div>
+        </motion.div>
+      </Seccion >
 
       {/* 7. Cómo llegar */}
-      {/* TODO(cliente): indicaciones y estado de la vía. */}
       <Seccion id="como-llegar" fondo="verdeTinte">
         <EncabezadoSeccion id="como-llegar" overline="Ubicación" titulo="Cómo llegar" />
-        <div className="grid gap-4 md:gap-6 lg:grid-cols-12">
-          <iframe
-            src={enlaceMapaEmbebido()}
-            title="Mapa con la ubicación de Lauburu Glamping"
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-            className="aspect-[4/3] w-full rounded-block border-0 bg-niebla lg:col-span-7 lg:aspect-auto lg:min-h-96"
-          />
+        <div
+          className="grid gap-4 md:gap-2 lg:grid-cols-12"
+        >
+          <motion.div
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ amount: 0.7, margin: "-30px" }}
+            transition={{ duration: 0.4 }}
+            className="lg:col-span-7 lg:h-full"
+          >
+            <iframe
+              src={enlaceMapaEmbebido()}
+              title="Mapa con la ubicación de Lauburu Glamping"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              className="aspect-4/3 border-2 border-terracota  rounded-block bg-niebla"
+            />
+          </motion.div>
           <Tarjeta className="lg:col-span-5">
             <dl className="divide-y divide-niebla">
-              <div className="pb-4">
+              <motion.div className="pb-4"
+                initial={{ opacity: 0, x: 50 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ amount: 0.8, margin: "-60px" }}
+                transition={{ duration: 0.4 }}
+              >
                 <dt className="flex items-center gap-2 font-medium text-verde">
-                  <MapPin size={20} strokeWidth={1.5} aria-hidden /> Dirección
+                  <IconoTDesign name="map-location" size={20} strokeWidth={1.5} /> Dirección
                 </dt>
                 <dd className="mt-1">{sitio.direccion}</dd>
-              </div>
-              <div className="py-4">
+              </motion.div>
+              <motion.div className="py-4"
+                initial={{ opacity: 0, x: 50 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ amount: 0.8, margin: "-60px" }}
+                transition={{ duration: 0.4 }}
+              >
                 <dt className="flex items-center gap-2 font-medium text-verde">
-                  <Route size={20} strokeWidth={1.5} aria-hidden /> Indicaciones
+                  <IconoTDesign name="map-route-planning" size={20} strokeWidth={1.5} />{" "}
+                  Indicaciones
                 </dt>
                 <dd className="mt-1">
                   Escríbenos y te compartimos la ruta paso a paso desde Manizales.
                 </dd>
-              </div>
-              <div className="pt-4">
+              </motion.div>
+              <motion.div className="pt-4"
+                initial={{ opacity: 0, x: 50 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ amount: 0.8, margin: "-60px" }}
+                transition={{ duration: 0.4 }}
+              >
                 <dt className="flex items-center gap-2 font-medium text-verde">
-                  <TriangleAlert size={20} strokeWidth={1.5} aria-hidden /> Estado de la vía
+                  <IconoTDesign name="error-triangle" size={20} strokeWidth={1.5} /> Estado de la
+                  vía
                 </dt>
                 <dd className="mt-1">Antes de tu llegada te contamos cómo está la vía.</dd>
-              </div>
+              </motion.div>
             </dl>
             <div className="mt-6 flex flex-col gap-2 sm:flex-row lg:flex-col xl:flex-row">
-              <a
+              <motion.a
+                initial={{ opacity: 0 }}
+                whileInView={{ opacity: 1 }}
+                viewport={{ amount: 0.8, margin: "-60px" }}
+                transition={{ duration: 0.4 }}
                 href={enlaceMapa()}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={claseBoton("secundario")}
               >
                 Abrir en Google Maps
-              </a>
-              <a
+              </motion.a>
+              <motion.a
+                initial={{ opacity: 0 }}
+                whileInView={{ opacity: 1 }}
+                viewport={{ amount: 0.8, margin: "-60px" }}
+                transition={{ duration: 0.4 }}
                 href={enlaceWaze()}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={claseBoton("secundario")}
               >
                 Abrir en Waze
-              </a>
+              </motion.a>
             </div>
           </Tarjeta>
         </div>
@@ -485,24 +652,40 @@ export default async function Nosotros() {
       {/* 9. Cierre */}
       <Seccion id="reserva-final" fondo="verdeTinte">
         <div className="mx-auto max-w-3xl text-center">
-          <h2 id="reserva-final-titulo" className="font-serif text-h2 text-verde">
+          <motion.h2
+            initial={{ opacity: 0, y: -50 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+            viewport={{ amount: 0.1, margin: "-100px" }}
+            id="reserva-final-titulo" className="font-serif text-h2 text-verde">
             ¿Listo para desconectarte?
-          </h2>
-          <p className="mx-auto mt-4 max-w-[65ch]">
+          </motion.h2>
+          <motion.p className="mx-auto mt-4 max-w-[65ch]"
+            initial={{ opacity: 0, y: -50 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            viewport={{ amount: 0.1, margin: "-100px" }}>
             Elige tus fechas, mira el precio de cada noche y asegura tu refugio.
-          </p>
-          <div className="mt-8 flex flex-col items-center gap-6 sm:flex-row sm:justify-center">
-            <Link href="/reservas" className={`${claseBoton("primario")} w-full sm:w-auto`}>
-              Reservar ahora
-            </Link>
-            <a
-              href={enlaceWhatsApp()}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={claseBoton("texto")}
+          </motion.p>
+          <div className="mt-8 flex flex-col items-center gap-6 sm:flex-row sm:justify-evenly">
+            <motion.div
+              initial={{ opacity: 0, x: 50 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.6 }}
+              viewport={{ amount: 0.1, margin: "-100px" }}
             >
-              o escríbenos por WhatsApp
-            </a>
+              <Link href="/reservas" className={`${claseBoton("primario")} w-full sm:w-auto m-2 hover:scale-105 duration-300 transition-all`}>
+                Reservar ahora
+              </Link>
+              <a
+                href={enlaceWhatsApp()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={claseBoton("texto")}
+              >
+                o escríbenos por WhatsApp
+              </a>
+            </motion.div>
           </div>
         </div>
       </Seccion>

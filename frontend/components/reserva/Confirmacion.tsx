@@ -2,9 +2,11 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CircleCheck, Copy, IdCard, Info, Upload } from "lucide-react";
+import { IdCard } from "lucide-react";
 import type { ResultadoDocumento } from "@lauburu/backend/reservas";
 import { subirDocumento } from "@/app/reservas/acciones";
+import { CapaCarga } from "@/components/Cargador";
+import { IconoTDesign } from "@/components/IconoTDesign";
 import { Tarjeta, claseBoton } from "@/components/ui";
 import { Campo } from "./FlujoReserva";
 
@@ -23,7 +25,7 @@ export function CopiarCodigo({ codigo }: { codigo: string }) {
 
   return (
     <button type="button" onClick={copiar} className={claseBoton("secundario", "compacto")}>
-      <Copy size={20} strokeWidth={1.5} aria-hidden />
+      <IconoTDesign name="copy" size={20} strokeWidth={1.5} />
       <span aria-live="polite">{copiado ? "Copiado" : "Copiar código"}</span>
     </button>
   );
@@ -68,7 +70,7 @@ export function SubirDocumento({ codigo, recibido }: { codigo: string; recibido:
     return (
       <Tarjeta borde="miel">
         <h2 className="flex items-center gap-2 font-serif text-h3 text-verde">
-          <CircleCheck size={24} strokeWidth={1.5} aria-hidden /> Recibimos tu documento
+          <IconoTDesign name="check-circle" size={24} strokeWidth={1.5} /> Recibimos tu documento
         </h2>
         <p className="mt-2 max-w-[65ch]">
           ¡Gracias! Cuando llegues, ten a mano tu documento original: lo revisaremos un momento para
@@ -104,6 +106,7 @@ export function SubirDocumento({ codigo, recibido }: { codigo: string; recibido:
 
   return (
     <Tarjeta>
+      <CapaCarga visible={enviando} mensaje="Enviando tu documento…" />
       <h2 className="flex items-center gap-2 font-serif text-h3 text-verde">
         <IdCard size={24} strokeWidth={1.5} aria-hidden /> Tu documento de identidad
       </h2>
@@ -136,12 +139,17 @@ export function SubirDocumento({ codigo, recibido }: { codigo: string; recibido:
           disabled={enviando}
           className={`${claseBoton("primario")} w-full sm:w-auto sm:self-start`}
         >
-          <Upload size={20} strokeWidth={1.5} aria-hidden />
+          <IconoTDesign name="upload" size={20} strokeWidth={1.5} />
           <span aria-live="polite">{enviando ? "Enviando…" : "Enviar documento"}</span>
         </button>
       </form>
       <p className="mt-4 flex items-start gap-3 rounded-card bg-verde-tinte p-4 text-small">
-        <Info size={20} strokeWidth={1.5} className="shrink-0 text-verde" aria-hidden />
+        <IconoTDesign
+          name="info-circle"
+          size={20}
+          strokeWidth={1.5}
+          className="shrink-0 text-verde"
+        />
         <span>
           Cuando llegues a Lauburu te pediremos el documento original, solo para confirmar que eres
           la persona que hizo la reserva. Es un momento y nos ayuda a cuidar tu estadía.

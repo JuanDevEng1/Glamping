@@ -61,7 +61,7 @@ export function SelectorMoneda({ className = "" }: { className?: string }) {
           type="button"
           aria-pressed={moneda === m}
           onClick={() => setMoneda(m)}
-          className="h-9 rounded-full px-3 text-menu transition-colors duration-200 aria-pressed:bg-crema aria-pressed:text-verde"
+          className="h-9 cursor-pointer rounded-full px-3 text-menu transition-colors duration-200 hover:bg-verde-hoja/50 aria-pressed:bg-crema aria-pressed:text-verde aria-pressed:hover:bg-crema"
         >
           {m}
         </button>

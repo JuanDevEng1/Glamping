@@ -1,22 +1,11 @@
 "use client";
-
 // Flujo de reserva (wireframes 1–4): Fechas → Huéspedes → Datos → Pago.
 // El paso 5 (Confirmación) es /reservas/confirmacion/[codigo] y reutiliza PasosReserva.
 // Todo precio sale del servidor (acciones.ts → backend/src/precios.ts).
-import { useEffect, useRef, useState, useTransition } from "react";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  CircleAlert,
-  Car,
-  Clock,
-  Minus,
-  PawPrint,
-  Plus,
-} from "lucide-react";
+import { PawPrint } from "lucide-react";
 import type { Trm } from "@lauburu/backend/moneda";
 import type { ClientePaypal } from "@lauburu/backend/paypal";
+import { useEffect, useRef, useState, useTransition } from "react";
 import {
   SIN_ADICIONALES,
   textoPersonas,
@@ -43,15 +32,18 @@ import {
   iniciarPagoReserva,
   liberarReserva,
 } from "@/app/reservas/acciones";
-import { Container } from "@/components/Container";
-import { NotaMoneda, Precio } from "@/components/Moneda";
-import { BotonBold } from "@/components/pago/Bold";
-import { BotonPaypal, MedioPaypal } from "@/components/pago/BotonPaypal";
-import { MedioPago } from "@/components/pago/MedioPago";
-import { FotoPendiente, claseBoton } from "@/components/ui";
-import { formatoFechaCorta, formatoHora, formatoPrecio } from "@/lib/formato";
-import { enlaceWhatsApp } from "@/lib/sitio";
 import { Calendario } from "./Calendario";
+import { enlaceWhatsApp } from "@/lib/sitio";
+import * as motion from "motion/react-client";
+import { CapaCarga } from "@/components/Cargador";
+import { Container } from "@/components/Container";
+import { BotonBold } from "@/components/pago/Bold";
+import { MedioPago } from "@/components/pago/MedioPago";
+import { IconoTDesign } from "@/components/IconoTDesign";
+import { NotaMoneda, Precio } from "@/components/Moneda";
+import { FotoPendiente, claseBoton } from "@/components/ui";
+import { BotonPaypal, MedioPaypal } from "@/components/pago/BotonPaypal";
+import { formatoFechaCorta, formatoHora, formatoPrecio } from "@/lib/formato";
 
 // ---------------------------------------------------------------------------
 // Tipos y textos
@@ -110,7 +102,7 @@ const datosIniciales: Datos = {
   alergias: "",
   contactoEmergencia: "",
   telefonoEmergencia: "",
-  aceptaTerminos: false
+  aceptaTerminos: false,
 };
 
 type Errores = Record<string, string[] | undefined>;
@@ -184,7 +176,7 @@ export function PasosReserva({ actual, onIr }: { actual: number; onIr?: (paso: n
           const contenido = (
             <>
               <span className={circulo} aria-hidden>
-                {hecho ? <Check size={16} strokeWidth={1.5} /> : paso}
+                {hecho ? <IconoTDesign name="check" size={16} strokeWidth={1.5} /> : paso}
               </span>
               <span
                 className={`text-small ${activo ? "font-medium text-verde" : "hidden md:inline"}`}
@@ -197,12 +189,17 @@ export function PasosReserva({ actual, onIr }: { actual: number; onIr?: (paso: n
             </>
           );
           return (
-            <li key={nombre} className="flex items-center gap-2 sm:gap-4">
+            <motion.li
+              viewport={{ amount: 0.2, margin: "-70px" }}
+              transition={{ duration: 0.5 }}
+              initial={{ opacity: 0, x: 20 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              key={nombre} className="flex items-center gap-2 sm:gap-4">
               {hecho && onIr ? (
                 <button
                   type="button"
                   onClick={() => onIr(paso)}
-                  className="flex min-h-11 items-center gap-2 underline-offset-4 hover:underline"
+                  className="flex min-h-11 cursor-pointer items-center gap-2 underline-offset-4 transition-colors duration-200 hover:text-terracota-oscuro hover:underline"
                 >
                   {contenido}
                 </button>
@@ -215,7 +212,7 @@ export function PasosReserva({ actual, onIr }: { actual: number; onIr?: (paso: n
                 </span>
               )}
               {paso < PASOS.length && <span className="h-px w-4 bg-niebla sm:w-8" aria-hidden />}
-            </li>
+            </motion.li>
           );
         })}
       </ol>
@@ -226,11 +223,10 @@ export function PasosReserva({ actual, onIr }: { actual: number; onIr?: (paso: n
 // ---------------------------------------------------------------------------
 // Piezas
 // ---------------------------------------------------------------------------
-
 export function Aviso({ children }: { children: React.ReactNode }) {
   return (
     <p role="alert" className="mt-4 flex items-start gap-2 text-small text-terracota-oscuro">
-      <CircleAlert size={20} strokeWidth={1.5} className="shrink-0" aria-hidden />
+      <IconoTDesign name="error-circle" size={20} strokeWidth={1.5} className="shrink-0" />
       {children}
     </p>
   );
@@ -275,7 +271,7 @@ function Contador({
   onCambio: (valor: number) => void;
 }) {
   const boton =
-    "inline-flex size-11 items-center justify-center rounded-full border-[1.5px] border-verde text-verde transition-colors duration-200 hover:bg-verde hover:text-crema disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-verde";
+    "inline-flex size-11 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-verde text-verde transition-[color,background-color,transform] duration-300 hover:bg-verde hover:text-crema disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:bg-transparent disabled:hover:text-verde";
   return (
     <div className="flex items-center gap-3">
       <button
@@ -285,7 +281,7 @@ function Contador({
         aria-label={`Quitar: ${etiqueta}`}
         className={boton}
       >
-        <Minus size={20} strokeWidth={1.5} />
+        <IconoTDesign name="remove" size={20} strokeWidth={1.5} />
       </button>
       <output
         aria-live="polite"
@@ -301,7 +297,7 @@ function Contador({
         aria-label={`Agregar: ${etiqueta}`}
         className={boton}
       >
-        <Plus size={20} strokeWidth={1.5} />
+        <IconoTDesign name="add" size={20} strokeWidth={1.5} />
       </button>
     </div>
   );
@@ -310,12 +306,12 @@ function Contador({
 function Desglose({ cot, trm }: { cot: Cotizacion; trm: number | null }) {
   const n = cot.noches.length;
   return (
-    <div>
+    <div className="bg-gray-100 max-h-32 overflow-y-auto">
       <ul className="divide-y divide-niebla">
         {cot.noches.map((noche) => (
           <li
             key={noche.fecha}
-            className="flex items-baseline justify-between gap-4 py-2 text-small"
+            className="flex items-baseline justify-between  max-h-48 gap-4 py-2 text-small"
           >
             <span>
               Noche del {formatoFechaCorta(noche.fecha)}
@@ -425,7 +421,7 @@ function Resumen({
   return (
     <aside
       aria-labelledby="resumen-titulo"
-      className="rounded-card border border-niebla bg-blanco p-5 md:p-6 lg:sticky lg:top-24"
+      className="rounded-card border border-niebla bg-blanco p-5 md:p-4 lg:sticky lg:top-24"
     >
       <FotoPendiente descripcion="Vista del glamping" className="aspect-3/2" />
       <h2 id="resumen-titulo" className="mt-4 font-serif text-h3 text-verde">
@@ -521,7 +517,7 @@ export function Campo({
           id={`${id}-error`}
           className="mt-1 flex items-center gap-1 text-small text-terracota-oscuro"
         >
-          <CircleAlert size={16} strokeWidth={1.5} aria-hidden /> {error}
+          <IconoTDesign name="error-circle" size={16} strokeWidth={1.5} /> {error}
         </p>
       )}
     </div>
@@ -626,7 +622,7 @@ function TarjetaCabalgata({
 
       {agregada && eleccion ? (
         <p className="mt-4 flex flex-wrap items-center gap-2 text-small">
-          <Check size={20} strokeWidth={1.5} className="shrink-0 text-verde" aria-hidden />
+          <IconoTDesign name="check" size={20} strokeWidth={1.5} className="shrink-0 text-verde" />
           <span>
             Agregaste la {agregada.nombre.toLowerCase()} para el {formatoFechaCorta(eleccion.fecha)}
             {eleccion.turno && ` a las ${formatoHora(eleccion.turno)}`}.
@@ -660,7 +656,7 @@ function TarjetaCabalgata({
                     key={c.slug}
                     className={`flex flex-col gap-1 rounded-card border-[1.5px] p-4 text-small ${sinCupo
                       ? "border-niebla opacity-50"
-                      : "cursor-pointer border-niebla has-[:checked]:border-verde has-[:checked]:bg-verde-tinte"
+                      : "cursor-pointer border-niebla transition-[border-color,background-color] duration-200 hover:border-verde hover:bg-verde-tinte/60 has-checked:border-verde has-checked:bg-verde-tinte"
                       }`}
                   >
                     <span className="flex items-start gap-2">
@@ -716,9 +712,9 @@ function TarjetaCabalgata({
                   <label
                     key={t.turno}
                     className={`inline-flex h-11 items-center gap-2 rounded-full border-[1.5px] px-4 text-small ${t.alcanza
-                      ? "cursor-pointer border-verde text-verde"
+                      ? "cursor-pointer border-verde text-verde transition-colors duration-200 hover:bg-verde-tinte"
                       : "border-niebla opacity-50"
-                      } has-[:checked]:bg-verde has-[:checked]:text-crema`}
+                      } has-checked:bg-verde has-checked:text-crema`}
                   >
                     <input
                       type="radio"
@@ -776,7 +772,7 @@ function CampoCodigo({
   if (aplicado) {
     return (
       <p className="mt-4 flex flex-wrap items-center gap-2 text-small">
-        <Check size={20} strokeWidth={1.5} className="shrink-0 text-verde" aria-hidden />
+        <IconoTDesign name="check" size={20} strokeWidth={1.5} className="shrink-0 text-verde" />
         <span>
           Aplicamos tu código <strong className="font-medium text-verde">{aplicado}</strong>.
         </span>
@@ -893,6 +889,7 @@ export function FlujoReserva({
   const [holdVencido, setHoldVencido] = useState(false);
   const [version, setVersion] = useState(0);
   const [enviando, iniciar] = useTransition();
+  const [liberando, setLiberando] = useState(false);
   const titulo = useRef<HTMLHeadingElement>(null);
   const montado = useRef(false);
 
@@ -971,7 +968,12 @@ export function FlujoReserva({
   async function irA(destino: number) {
     setAviso(null);
     if (reserva && destino < 4) {
-      await liberarReserva(reserva.codigo);
+      setLiberando(true);
+      try {
+        await liberarReserva(reserva.codigo);
+      } finally {
+        setLiberando(false);
+      }
       setReserva(null);
     }
     setPaso(destino);
@@ -1072,7 +1074,7 @@ export function FlujoReserva({
   const navegacion = (anterior: { texto: string; paso: number }, siguiente: React.ReactNode) => (
     <div className="mt-8 flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between">
       <button type="button" onClick={() => irA(anterior.paso)} className={claseBoton("secundario")}>
-        <ArrowLeft size={20} strokeWidth={1.5} aria-hidden /> {anterior.texto}
+        <IconoTDesign name="arrow-left" size={20} strokeWidth={1.5} /> {anterior.texto}
       </button>
       {siguiente}
     </div>
@@ -1080,11 +1082,20 @@ export function FlujoReserva({
 
   return (
     <section aria-labelledby="reserva-titulo" className="py-12 md:py-16">
+      <CapaCarga visible={enviando} mensaje="Apartando tus fechas…" />
+      <CapaCarga visible={liberando} mensaje="Liberando tus fechas…" />
       <Container>
-        <p className="text-overline font-medium text-terracota-oscuro">RESERVAS</p>
-        <h1 id="reserva-titulo" className="mt-2 font-serif text-h1 text-verde">
-          Reserva tu refugio
-        </h1>
+        <motion.div
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
+          transition={{ duration: 0.5 }}
+          viewport={{ margin: "-100px" }}
+        >
+          <p className="text-overline font-medium text-terracota-oscuro">RESERVAS</p>
+          <h1 id="reserva-titulo" className="mt-2 font-serif text-h1 text-verde">
+            Reserva tu refugio
+          </h1>
+        </motion.div>
         <div className="mt-6 overflow-x-auto">
           <PasosReserva actual={paso} onIr={paso < 5 ? irA : undefined} />
         </div>
@@ -1093,7 +1104,11 @@ export function FlujoReserva({
           <div className="lg:col-span-8">
             {/* Paso 1 · Fechas */}
             {paso === 1 && (
-              <div>
+              <motion.div
+                viewport={{ amount: 0.2, margin: "-70px" }}
+                transition={{ duration: 0.5 }}
+                initial={{ opacity: 0, x: 20 }}
+                whileInView={{ opacity: 1, x: 0 }}>
                 {tituloPaso("Elige tus fechas")}
                 <p className="mt-2 max-w-[65ch]">
                   Toca el día de llegada y luego el de salida. Debajo de cada día ves el precio de
@@ -1111,7 +1126,12 @@ export function FlujoReserva({
                   />
                 </div>
                 <p className="mt-4 flex max-w-[65ch] items-start gap-3 rounded-card border border-miel bg-blanco p-4 text-small">
-                  <Clock size={20} strokeWidth={1.5} className="shrink-0 text-verde" aria-hidden />
+                  <IconoTDesign
+                    name="time"
+                    size={20}
+                    strokeWidth={1.5}
+                    className="shrink-0 text-verde"
+                  />
                   <span>
                     <strong className="font-medium text-verde">Entrada (check-in):</strong> desde
                     las {formatoHora(config.horaCheckin)} ·{" "}
@@ -1123,7 +1143,7 @@ export function FlujoReserva({
                   <Aviso>{mensajeError(cotizacion, config.maxHuespedes)}</Aviso>
                 )}
                 {aviso && <Aviso>{aviso}</Aviso>}
-              </div>
+              </motion.div>
             )}
 
             {/* Paso 2 · Huéspedes */}
@@ -1132,7 +1152,12 @@ export function FlujoReserva({
                 {tituloPaso("¿Cuántas personas vienen?")}
                 <p className="mt-2">De 1 a {config.maxHuespedes} personas, de cualquier edad.</p>
                 <p className="mt-4 flex max-w-[65ch] items-start gap-3 rounded-card border border-miel bg-blanco p-4 text-small">
-                  <Car size={20} strokeWidth={1.5} className="shrink-0 text-verde" aria-hidden />
+                  <IconoTDesign
+                    name="vehicle"
+                    size={20}
+                    strokeWidth={1.5}
+                    className="shrink-0 text-verde"
+                  />
                   <span>
                     <strong className="font-medium text-verde">Parqueadero:</strong> hay espacio
                     para 3 carros o 6 motos.{" "}
@@ -1147,9 +1172,9 @@ export function FlujoReserva({
                     onClick={() => setHuespedes((h) => Math.max(1, h - 1))}
                     disabled={huespedes <= 1}
                     aria-label="Quitar una persona"
-                    className="inline-flex size-12 items-center justify-center rounded-full border-[1.5px] border-verde text-verde transition-colors duration-200 hover:bg-verde hover:text-crema disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-verde"
+                    className="inline-flex size-12 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-verde text-verde transition-[color,background-color,transform] duration-300 hover:bg-verde hover:text-crema disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:bg-transparent disabled:hover:text-verde"
                   >
-                    <Minus size={20} strokeWidth={1.5} />
+                    <IconoTDesign name="remove" size={20} strokeWidth={1.5} />
                   </button>
                   <output
                     aria-live="polite"
@@ -1165,9 +1190,9 @@ export function FlujoReserva({
                     onClick={() => setHuespedes((h) => Math.min(config.maxHuespedes, h + 1))}
                     disabled={huespedes >= config.maxHuespedes}
                     aria-label="Agregar una persona"
-                    className="inline-flex size-12 items-center justify-center rounded-full border-[1.5px] border-verde text-verde transition-colors duration-200 hover:bg-verde hover:text-crema disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-verde"
+                    className="inline-flex size-12 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-verde text-verde transition-[color,background-color,transform] duration-300 hover:bg-verde hover:text-crema disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:bg-transparent disabled:hover:text-verde"
                   >
-                    <Plus size={20} strokeWidth={1.5} />
+                    <IconoTDesign name="add" size={20} strokeWidth={1.5} />
                   </button>
                 </div>
 
@@ -1332,7 +1357,8 @@ export function FlujoReserva({
                     onClick={() => irA(3)}
                     className={claseBoton("primario")}
                   >
-                    Continuar a tus datos <ArrowRight size={20} strokeWidth={1.5} aria-hidden />
+                    Continuar a tus datos{" "}
+                    <IconoTDesign name="arrow-right" size={20} strokeWidth={1.5} />
                   </button>,
                 )}
               </div>
@@ -1558,7 +1584,7 @@ export function FlujoReserva({
                         id="campo-aceptaTerminos-error"
                         className="mt-1 flex items-center gap-1 text-small text-terracota-oscuro"
                       >
-                        <CircleAlert size={16} strokeWidth={1.5} aria-hidden />{" "}
+                        <IconoTDesign name="error-circle" size={16} strokeWidth={1.5} />{" "}
                         {err("aceptaTerminos")}
                       </p>
                     )}
@@ -1571,7 +1597,7 @@ export function FlujoReserva({
                   { texto: "Volver a huéspedes", paso: 2 },
                   <button type="submit" disabled={enviando} className={claseBoton("primario")}>
                     {enviando ? "Apartando tus fechas…" : "Continuar al pago"}
-                    {!enviando && <ArrowRight size={20} strokeWidth={1.5} aria-hidden />}
+                    {!enviando && <IconoTDesign name="arrow-right" size={20} strokeWidth={1.5} />}
                   </button>,
                 )}
               </form>
@@ -1601,11 +1627,11 @@ export function FlujoReserva({
                   </div>
                 ) : (
                   <p className="mt-4 flex items-start gap-3 rounded-card border border-miel bg-blanco p-4">
-                    <Clock
+                    <IconoTDesign
+                      name="time"
                       size={24}
                       strokeWidth={1.5}
                       className="shrink-0 text-verde"
-                      aria-hidden
                     />
                     <span>
                       Apartamos tus fechas por {config.minutosHold} minutos mientras completas el
@@ -1665,7 +1691,8 @@ export function FlujoReserva({
 
                 <div className="mt-8">
                   <button type="button" onClick={() => irA(3)} className={claseBoton("secundario")}>
-                    <ArrowLeft size={20} strokeWidth={1.5} aria-hidden /> Volver a tus datos
+                    <IconoTDesign name="arrow-left" size={20} strokeWidth={1.5} /> Volver a tus
+                    datos
                   </button>
                 </div>
                 <p className="mt-4 max-w-[65ch] text-small">
@@ -1707,9 +1734,10 @@ export function FlujoReserva({
                     type="button"
                     disabled={!cot || cotizando}
                     onClick={() => irA(2)}
-                    className={`${claseBoton("primario")} w-full`}
+                    className={`${claseBoton("primario")} w-full hover:scale-105 duration-300 transition-all`}
                   >
-                    Continuar a huéspedes <ArrowRight size={20} strokeWidth={1.5} aria-hidden />
+                    Continuar a huéspedes{" "}
+                    <IconoTDesign name="arrow-right" size={20} strokeWidth={1.5} />
                   </button>
                   {llegada && (
                     <button

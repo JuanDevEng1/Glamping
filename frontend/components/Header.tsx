@@ -1,21 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
-import { Menu, X } from "lucide-react";
+import Image from "next/image";
+import { claseBoton } from "./ui";
 import { Container } from "./Container";
 import { SelectorMoneda } from "./Moneda";
-import { claseBoton } from "./ui";
+import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { IconoTDesign } from "./IconoTDesign";
+import * as motion from "motion/react-client";
 import { navegacion, secciones } from "@/lib/sitio";
+import { useScroll, useMotionValueEvent } from "motion/react";
 
-const enlaceMenu =
-  "decoration-miel decoration-2 underline-offset-8 hover:underline aria-[current=page]:underline";
+
+const enlaceMenu = "decoration-miel decoration-2 underline-offset-8 hover:underline aria-[current=page]:underline";
 
 export function Header() {
   const pathname = usePathname();
+  const { scrollY } = useScroll()
+  const [hidden, setHidden] = useState(false)
   const [abierto, setAbierto] = useState(false);
   const [conScroll, setConScroll] = useState(false);
+
+  useMotionValueEvent(scrollY, "change", (current) => {
+    const previous = scrollY.getPrevious() ?? 0
+    if (current > previous && current > 420) {
+      setHidden(true)
+    } else {
+      setHidden(false)
+    }
+  })
 
   useEffect(() => {
     const alHacerScroll = () => setConScroll(window.scrollY > 0);
@@ -43,30 +57,25 @@ export function Header() {
   const cerrar = () => setAbierto(false);
 
   return (
-    <header
-      className={`on-dark sticky top-0 z-50 bg-verde text-crema transition-shadow duration-200 ease-out ${conScroll ? "shadow-soft" : ""}`}
+    <motion.header
+      animate={{
+        y: hidden ? -140 : 0,
+        opacity: hidden ? 0 : 1,
+      }}
+      transition={{ duration: 1, ease: "easeInOut" }}
+      className={`on-dark sticky top-0 z-50 bg-verde sm:border-b-2 sm:border-b-terracota text-crema transition-shadow duration-200 ease-out ${conScroll ? "shadow-soft" : ""}`}
     >
       <Container className="flex h-16 items-center justify-between gap-4 md:h-18">
-        {/* TODO(marca): agregar el símbolo simplificado de public/brand/ (32–40 px) cuando llegue el archivo. */}
-        <Link href="/" className="font-serif text-h3 tracking-wide">
+        {/* El isotipo positivo se pierde sobre el verde: va sobre un círculo crema hasta tener la variante negativa. */}
+        <Link
+          href="/"
+          className="flex cursor-pointer items-center gap-2 font-serif text-h3 tracking-wide transition-colors duration-200 hover:text-miel"
+        >
+          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-crema">
+            <Image src="/brand/07_isotipo_positivo.png" alt="" width={28} height={28} priority />
+          </span>
           LAUBURU
         </Link>
-
-        <nav aria-label="Principal" className="hidden lg:block">
-          <ul className="flex items-center gap-8">
-            {navegacion.map(({ href, texto }) => (
-              <li key={href}>
-                <Link
-                  href={href}
-                  aria-current={esActivo(href) ? "page" : undefined}
-                  className={`text-menu ${enlaceMenu}`}
-                >
-                  {texto}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
 
         <div className="flex items-center gap-2 lg:gap-4">
           <SelectorMoneda className="hidden lg:inline-flex" />
@@ -75,13 +84,17 @@ export function Header() {
           </Link>
           <button
             type="button"
-            className="inline-flex size-11 items-center justify-center rounded-full lg:hidden"
+            className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 hover:bg-verde-hoja lg:hidden"
             aria-expanded={abierto}
             aria-controls="menu-movil"
             aria-label={abierto ? "Cerrar menú" : "Abrir menú"}
             onClick={() => setAbierto((v) => !v)}
           >
-            {abierto ? <X size={24} strokeWidth={1.5} /> : <Menu size={24} strokeWidth={1.5} />}
+            {abierto ? (
+              <IconoTDesign name="close" size={24} strokeWidth={1.5} />
+            ) : (
+              <IconoTDesign name="menu" size={24} strokeWidth={1.5} />
+            )}
           </button>
         </div>
       </Container>
@@ -100,7 +113,7 @@ export function Header() {
                     href={href}
                     onClick={cerrar}
                     aria-current={esActivo(href) ? "page" : undefined}
-                    className={`block py-4 text-body ${enlaceMenu}`}
+                    className={`block cursor-pointer py-4 text-body transition-colors duration-200 hover:text-miel ${enlaceMenu}`}
                   >
                     {texto}
                   </Link>
@@ -112,7 +125,11 @@ export function Header() {
             <ul className="mt-2">
               {secciones.map(({ href, texto }) => (
                 <li key={href}>
-                  <Link href={href} onClick={cerrar} className={`block py-3 ${enlaceMenu}`}>
+                  <Link
+                    href={href}
+                    onClick={cerrar}
+                    className={`block cursor-pointer py-3 transition-colors duration-200 hover:text-miel ${enlaceMenu}`}
+                  >
                     {texto}
                   </Link>
                 </li>
@@ -124,6 +141,6 @@ export function Header() {
           </Container>
         </nav>
       )}
-    </header>
+    </motion.header>
   );
 }

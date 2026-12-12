@@ -1,17 +1,24 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Container } from "./Container";
 import { enlaceWhatsApp, navegacion, secciones, sitio } from "@/lib/sitio";
 
-const enlace = "underline-offset-4 hover:underline";
+const enlace =
+  "cursor-pointer underline-offset-4 transition-colors duration-200 hover:text-miel hover:underline";
 
 export function Footer() {
   return (
-    <footer className="on-dark bg-verde pt-12 text-small text-crema md:pt-16">
-      <Container className="grid gap-8 md:grid-cols-3">
+    <footer className="on-dark rounded-t-card bg-verde pt-12 text-small text-crema md:pt-16">
+      <Container className="grid gap-8 md:grid-cols-3 sm:grid-cols-2">
         <div>
-          {/* TODO(marca): reemplazar por el logo negativo de public/brand/ (mínimo 140 px). */}
-          <p className="font-serif text-h2">LAUBURU</p>
-          <p className="mt-2 text-overline font-medium text-miel">{sitio.descriptiva}</p>
+          <Image
+            src="/brand/07_isotipo_negativo.png"
+            alt={sitio.nombre}
+            width={140}
+            height={140}
+            className="size-35"
+          />
+          <p className="mt-4 text-overline font-medium text-miel">{sitio.descriptiva}</p>
         </div>
 
         <div>
@@ -66,8 +73,7 @@ export function Footer() {
         </p>
       </Container>
 
-      {/* Decorativo: ondas animadas bajo todo el texto (estilos en globals.css). */}
-      <div aria-hidden="true" className="footer-ondas mt-16 md:mt-24">
+      <div aria-hidden="true" className="footer-ondas mt-14 md:mt-10">
         <div className="footer-ondas-pista">
           <div className="footer-onda footer-onda-terracota" />
           <div className="footer-onda footer-onda-miel" />

@@ -184,3 +184,47 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+.notificacion-entrante {
+  animation: notificacion-entrar 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.notificacion-saliente {
+  animation: notificacion-salir 180ms ease-in both;
+}
+
+.rose-mesh-rotacion {
+  animation: rose-mesh-rotar 180s linear infinite;
+  transform-origin: center;
+}
+
+@keyframes rose-mesh-rotar {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes notificacion-entrar {
+  0% {
+    opacity: 0;
+    transform: translateY(-0.75rem) scale(0.94);
+    border-radius: 50% 50% 12px 12px / 18% 18% 12px 12px;
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(0.125rem) scale(1.01);
+    border-radius: 18px 10px 14px 12px / 14px 18px 12px 14px;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    border-radius: 12px;
+  }
+}
+
+@keyframes notificacion-salir {
+  to {
+    opacity: 0;
+    transform: translateY(-0.25rem) scale(0.97);
+  }
+}

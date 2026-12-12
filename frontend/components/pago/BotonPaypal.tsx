@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ResultadoCapturar, ResultadoIniciar } from "@lauburu/backend/pagos";
 import type { ClientePaypal } from "@lauburu/backend/paypal";
+import { CapaCarga } from "@/components/Cargador";
 import { formatoPrecio } from "@/lib/formato";
 
 type SesionPaypal = {
@@ -201,11 +202,8 @@ export function BotonPaypal({
 
   return (
     <div aria-busy={estado !== "listo"} className="w-full sm:w-72">
-      {estado === "procesando" && (
-        <p role="status" className="mb-2 text-small font-medium text-verde">
-          {textoProcesando}
-        </p>
-      )}
+      {/* Sigue visible durante la navegación a la confirmación (alAprobar). */}
+      <CapaCarga visible={estado === "procesando"} mensaje={textoProcesando} />
       {estado === "cargando" ? (
         <p role="status" className="text-small">
           Cargando PayPal…

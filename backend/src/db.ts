@@ -509,10 +509,15 @@ export const DEMASIADAS_PETICIONES = { ok: false, error: "demasiadas_peticiones"
 /**
  * Cuenta una petición de `clave` y dice si sigue dentro de `max` por cada `segundos`.
  * Un solo INSERT … ON CONFLICT: dos peticiones simultáneas no se saltan el conteo.
- * Sin DATABASE_URL (desarrollo sin BD) siempre permite.
+ * Sin DATABASE_URL permite solo fuera de producción; producción falla cerrada.
  */
 export async function permitirPeticion(clave: string, max: number, segundos: number) {
-  if (!process.env.DATABASE_URL) return true;
+  if (!process.env.DATABASE_URL) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("El rate limiter requiere DATABASE_URL en producción");
+    }
+    return true;
+  }
   const hash = createHash("sha256").update(clave).digest("hex");
   const vencida = sql`${limitesPeticiones.inicio} < now() - make_interval(secs => ${segundos})`;
   const [fila] = await getDb()

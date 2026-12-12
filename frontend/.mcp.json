@@ -2,7 +2,7 @@
   "mcpServers": {
     "motion": {
       "type": "http",
-      "url": "https://mcp.motion.dev"
+      "url": "https://mcp.motion.dev/plus"
     }
   }
 }

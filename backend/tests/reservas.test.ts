@@ -2,7 +2,7 @@
 // (una BD de pruebas con las migraciones aplicadas; nunca la de producción).
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { extensionDocumento } from "../src/reservas";
+import { esquemaHuesped, extensionDocumento } from "../src/reservas";
 
 const url = process.env.DATABASE_URL_PRUEBAS;
 
@@ -21,6 +21,25 @@ describe("tipo de archivo del documento", () => {
     expect(extensionDocumento(new TextEncoder().encode("<html>"))).toBeNull();
     expect(extensionDocumento(new Uint8Array([0x25, 0x50]))).toBeNull();
     expect(extensionDocumento(new Uint8Array())).toBeNull();
+  });
+});
+
+describe("autorización de datos sensibles", () => {
+  it("permite reservar con términos generales sin autorizar datos de salud", () => {
+    const resultado = esquemaHuesped.safeParse({
+      nombre: "Prueba Reservas",
+      tipoDocumento: "CC",
+      documento: "123456",
+      correo: "reservas@example.com",
+      telefono: "3000000000",
+      pais: "Colombia",
+      contactoEmergencia: "Contacto Prueba",
+      telefonoEmergencia: "3110000000",
+      aceptaTerminos: true,
+    });
+
+    expect(resultado.success).toBe(true);
+    if (resultado.success) expect(resultado.data.autorizaDatosSensibles).toBe(false);
   });
 });
 
@@ -180,11 +199,20 @@ describe.skipIf(!url)("reservas en BD de pruebas", () => {
         pais: "Colombia",
         contactoEmergencia: "Contacto Prueba",
         telefonoEmergencia: "3110000000",
+        alergias: "Maní",
         aceptaTerminos: true,
       },
     });
     if (!creada.ok) throw new Error(`No se creó la reserva: ${creada.error}`);
     codigos.push(creada.codigo);
+    const [reservaCreada] = await getDb()
+      .select()
+      .from(reservas)
+      .where(eq(reservas.codigo, creada.codigo));
+    expect(reservaCreada).toMatchObject({
+      alergias: null,
+      autorizaDatosSensibles: false,
+    });
     const archivo = new Blob([PDF], { type: "application/pdf" });
 
     try {
@@ -217,6 +245,8 @@ describe.skipIf(!url)("reservas en BD de pruebas", () => {
       const cuerpo = JSON.parse(String(opciones.body));
       expect(cuerpo.to).toEqual(["admin@example.com"]);
       expect(cuerpo.text).toContain("Pasaporte AB123456");
+      expect(cuerpo.text).not.toContain("Alergias o restricciones alimentarias");
+      expect(cuerpo.text).not.toContain("Maní");
       expect(cuerpo.attachments).toEqual([
         {
           filename: `${creada.codigo}-documento.pdf`,
@@ -425,7 +455,11 @@ describe.skipIf(!url)("reservas en BD de pruebas", () => {
     );
   });
 
-  async function crear(diasDesdeHoy: number, cambios: Record<string, unknown> = {}) {
+  async function crear(
+    diasDesdeHoy: number,
+    cambios: Record<string, unknown> = {},
+    autorizaDatosSensibles = false,
+  ) {
     const { crearReservaPendiente } = await import("../src/reservas");
     const { hoyEnBogota } = await import("../src/moneda");
     const { sumarDias } = await import("../src/precios");
@@ -442,6 +476,7 @@ describe.skipIf(!url)("reservas en BD de pruebas", () => {
         contactoEmergencia: "Contacto Prueba",
         telefonoEmergencia: "3110000000",
         alergias: "Maní",
+        autorizaDatosSensibles,
         aceptaTerminos: true,
       },
     });
@@ -453,13 +488,14 @@ describe.skipIf(!url)("reservas en BD de pruebas", () => {
     const { crearReservaPendiente } = await import("../src/reservas");
     const { getDb, reservas } = await import("../src/db");
 
-    const r = await crear(540, { mascotas: 2 });
+    const r = await crear(540, { mascotas: 2 }, true);
     if (!r.ok) throw new Error(`No se creó la reserva: ${r.error}`);
     expect(r.cotizacion.extraMascotas).toBe(2 * 2 * r.cotizacion.precioMascota);
     const [fila] = await getDb().select().from(reservas).where(eq(reservas.codigo, r.codigo));
     expect(fila).toMatchObject({
       mascotas: 2,
       alergias: "Maní",
+      autorizaDatosSensibles: true,
       contactoEmergencia: "Contacto Prueba",
       telefonoEmergencia: "3110000000",
       totalCop: r.cotizacion.total,

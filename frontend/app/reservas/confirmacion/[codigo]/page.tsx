@@ -140,7 +140,15 @@ export default async function ConfirmacionReserva({
                   )}
                   <div>
                     <dt className="font-medium text-verde">Huéspedes</dt>
-                    <dd>{textoPersonas(reserva.huespedes, reserva.adicionales)}</dd>
+                    <dd>
+                      {config
+                        ? textoPersonas(
+                            reserva.huespedes,
+                            config.huespedesIncluidos,
+                            reserva.adicionales,
+                          )
+                        : `${reserva.huespedes} ${reserva.huespedes === 1 ? "persona" : "personas"}`}
+                    </dd>
                     {detalleAdicionales(reserva.adicionales).length > 0 && (
                       <dd className="text-xs">
                         Adicionales: {detalleAdicionales(reserva.adicionales).join(", ")}

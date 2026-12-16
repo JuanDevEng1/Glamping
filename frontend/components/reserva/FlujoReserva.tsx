@@ -62,7 +62,7 @@ export type ConfigFlujo = {
 };
 
 /** Tope técnico de backend/src/reservas.ts (esquemaEstadia); no hay límite de negocio. */
-const MAX_MASCOTAS = 20;
+const MAX_MASCOTAS = 1;
 
 const PASOS = ["Fechas", "Huéspedes", "Datos", "Pago", "Confirmación"] as const;
 
@@ -322,18 +322,6 @@ function Desglose({ cot, trm }: { cot: Cotizacion; trm: number | null }) {
             </span>
           </li>
         ))}
-        {cot.personasExtra > 0 && (
-          <li className="flex items-baseline justify-between gap-4 py-2 text-small">
-            <span>
-              {cot.personasExtra}{" "}
-              {cot.personasExtra === 1 ? "persona adicional" : "personas adicionales"} × {n}{" "}
-              {n === 1 ? "noche" : "noches"}
-            </span>
-            <span className="shrink-0 font-medium text-verde">
-              <Precio cop={cot.extraPersonas} trm={trm} />
-            </span>
-          </li>
-        )}
         {cot.adicionales.adultos > 0 && (
           <LineaAdicional
             texto={`${cot.adicionales.adultos} ${cot.adicionales.adultos === 1 ? "adulto adicional" : "adultos adicionales"} × ${n} ${n === 1 ? "noche" : "noches"}`}
@@ -417,7 +405,7 @@ function Resumen({
   trm: Trm | null;
   conDesglose: boolean;
   children?: React.ReactNode;
-}) {
+}) { 
   return (
     <aside
       aria-labelledby="resumen-titulo"
@@ -444,7 +432,7 @@ function Resumen({
         </div>
         <div>
           <dt className="font-medium text-verde">Huéspedes</dt>
-          <dd>{textoPersonas(huespedes, adicionales)}</dd>
+          <dd>{textoPersonas(huespedes, config.huespedesIncluidos, adicionales)}</dd>
         </div>
         {mascotas > 0 && (
           <div>
@@ -463,7 +451,7 @@ function Resumen({
               <p className="flex items-baseline justify-between gap-4">
                 <span className="font-medium text-verde">Total</span>
                 <span className="text-h3 font-bold text-verde">
-                  <Precio cop={cot.total} trm={trm?.valor ?? null} />
+                  {adicionales.adultos > 0 || adicionales.menores > 0 || adicionales.ninos > 0 ? <Precio cop={cot.total} trm={trm?.valor ?? null} /> : <Precio cop={cot.valorInicial} trm={trm?.valor ?? null} />}
                 </span>
               </p>
               {cot.descuento && (
@@ -866,10 +854,11 @@ export function FlujoReserva({
   const [huespedes, setHuespedes] = useState(
     Math.min(config.huespedesIncluidos, config.maxHuespedes),
   );
+  let valorInicial;
   // Solo cuentan con el grupo base completo; si baja de maxHuespedes se descartan.
   const [adicionalesElegidos, setAdicionales] = useState<Adicionales>(SIN_ADICIONALES);
   const [mascotas, setMascotas] = useState(0);
-  const grupoCompleto = huespedes >= config.maxHuespedes && config.maxAdicionales > 0;
+  const grupoCompleto = huespedes > config.huespedesIncluidos && config.maxAdicionales > 0;
   const adicionales = grupoCompleto ? adicionalesElegidos : SIN_ADICIONALES;
   const lugaresLibres = config.maxAdicionales - totalAdicionales(adicionales);
   const [cotizacion, setCotizacion] = useState<ResultadoCotizacion | null>(null);
@@ -1147,6 +1136,7 @@ export function FlujoReserva({
             )}
 
             {/* Paso 2 · Huéspedes */}
+
             {paso === 2 && (
               <div>
                 {tituloPaso("¿Cuántas personas vienen?")}
@@ -1216,7 +1206,7 @@ export function FlujoReserva({
                   {config.maxAdicionales > 0 && !grupoCompleto && (
                     <>
                       {" "}
-                      ¿Son más de {config.maxHuespedes}? Al llegar a {config.maxHuespedes} personas
+                      ¿Son más de {config.huespedesIncluidos}? Al llegar a {config.huespedesIncluidos} personas
                       puedes sumar acompañantes adicionales.
                     </>
                   )}
@@ -1228,7 +1218,7 @@ export function FlujoReserva({
                       ¿Vienen más personas?
                     </legend>
                     <p className="text-small">
-                      Además de las {config.maxHuespedes} personas puedes sumar hasta{" "}
+                      Además de las {config.huespedesIncluidos} personas puedes sumar hasta{" "}
                       {config.maxAdicionales} acompañantes, contando a los menores de 4 años.{" "}
                       {lugaresLibres === 0
                         ? "Ya no quedan lugares."
@@ -1726,14 +1716,18 @@ export function FlujoReserva({
               mascotas={mascotas}
               cot={cot}
               trm={trm}
-              conDesglose={paso === 1}
+              conDesglose={paso === 1}  
             >
               {paso === 1 && (
                 <div className="mt-6 flex flex-col gap-3">
                   <button
                     type="button"
                     disabled={!cot || cotizando}
-                    onClick={() => irA(2)}
+                    onClick={() => {
+                      irA(2);
+                      valorInicial = cot?.total;
+                      console.log(valorInicial);
+                    }}
                     className={`${claseBoton("primario")} w-full hover:scale-105 duration-300 transition-all`}
                   >
                     Continuar a huéspedes{" "}

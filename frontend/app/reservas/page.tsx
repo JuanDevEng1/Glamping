@@ -4,8 +4,7 @@ import { obtenerConfiguracion } from "@lauburu/backend/db";
 import { hoyEnBogota, trmParaCobro } from "@lauburu/backend/moneda";
 import { clientePaypal } from "@lauburu/backend/paypal";
 import { TIPOS_DOCUMENTO } from "@lauburu/backend/reservas";
-import { FlujoReserva } from "@/components/reserva/FlujoReserva";
-import { Proximamente } from "@/components/ui";
+import { FlujoReserva } from "@/components/reserva/FlujoReserva"; 
 
 export const metadata: Metadata = {
   title: "Reservar",
@@ -18,12 +17,7 @@ export default async function Reservas() {
 
   if (!config) {
     return (
-      <Proximamente
-        overline="Reservas"
-        titulo="Muy pronto podrás reservar en línea"
-        texto="Estamos preparando el calendario con el precio de cada noche. Mientras tanto, escríbenos y te ayudamos a encontrar tu fecha."
-        mensajeWhatsApp="Hola, quiero reservar en Lauburu Glamping"
-      />
+      <></>
     );
   }
 

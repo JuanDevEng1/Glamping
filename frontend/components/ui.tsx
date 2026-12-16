@@ -263,43 +263,4 @@ export function Faq({
       ))}
     </div>
   );
-}
-
-// ---------------------------------------------------------------------------
-// Página temporal para vistas que llegan en fases posteriores.
-// ---------------------------------------------------------------------------
-
-export function Proximamente({
-  overline,
-  titulo,
-  texto,
-  mensajeWhatsApp,
-}: {
-  overline: string;
-  titulo: string;
-  texto: string;
-  mensajeWhatsApp: string;
-}) {
-  return (
-    <section aria-labelledby="proximamente-titulo" className="py-12 md:py-24">
-      <Container>
-        <div className="mx-auto max-w-3xl text-center">
-          <p className="text-overline font-medium text-terracota-oscuro uppercase">{overline}</p>
-          <h1 id="proximamente-titulo" className="mt-4 font-serif text-h1 text-verde">
-            {titulo}
-          </h1>
-          <p className="mx-auto mt-6 max-w-[65ch]">{texto}</p>
-          <a
-            href={enlaceWhatsApp(mensajeWhatsApp)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`${claseBoton("primario")} mt-8 w-full sm:w-auto`}
-          >
-            <IconoTDesign name="chat" size={20} strokeWidth={1.5} />
-            Escríbenos por WhatsApp
-          </a>
-        </div>
-      </Container>
-    </section>
-  );
-}
+} 

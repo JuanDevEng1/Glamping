@@ -266,8 +266,14 @@ describe("cotizar", () => {
     });
   });
 
-  it("llegar hoy está permitido", () => {
-    expect(cotizar(estadia(HOY, "2026-10-22"), datos(), HOY)).toMatchObject({ ok: true });
+  it("no permite llegar hoy; la primera fecha posible es mañana", () => {
+    expect(cotizar(estadia(HOY, "2026-10-22"), datos(), HOY)).toMatchObject({
+      ok: false,
+      error: "fechas_invalidas",
+    });
+    expect(cotizar(estadia("2026-10-22", "2026-10-23"), datos(), HOY)).toMatchObject({
+      ok: true,
+    });
   });
 
   it("huéspedes fuera de 1 a 6", () => {
@@ -409,7 +415,7 @@ describe("calendarioMes", () => {
     expect(dias[0]).toMatchObject({ fecha: "2026-10-01" });
     expect(dias.find((d) => d.fecha === "2026-10-20")).toMatchObject({ estado: "pasado" });
     expect(dias.find((d) => d.fecha === "2026-10-21")).toMatchObject({
-      estado: "disponible",
+      estado: "llegada_no_permitida",
       precio: 280_000,
     });
     expect(dias.find((d) => d.fecha === "2026-10-23")).toMatchObject({

@@ -87,7 +87,7 @@ export function Calendario({ hoy, llegada, salida, incluidos, trm, version, onCa
 
   function seleccionable(fecha: string) {
     const d = dias.get(fecha);
-    if (!d || d.estado === "pasado") return false;
+    if (!d || d.estado === "pasado" || d.estado === "llegada_no_permitida") return false;
     return esSalidaValida(fecha) || d.estado === "disponible";
   }
 
@@ -125,6 +125,7 @@ export function Calendario({ hoy, llegada, salida, incluidos, trm, version, onCa
   function descripcion(d: DiaCalendario) {
     const fecha = formatoFechaDia(d.fecha);
     if (d.estado === "pasado") return `${fecha}, fecha pasada`;
+    if (d.estado === "llegada_no_permitida") return `${fecha}, no disponible para llegada hoy`;
     if (esSalidaValida(d.fecha) && d.estado !== "disponible")
       return `${fecha}, disponible como salida`;
     if (d.estado === "ocupado") return `${fecha}, ocupado`;
@@ -192,7 +193,8 @@ export function Calendario({ hoy, llegada, salida, incluidos, trm, version, onCa
                 const tag = d && disponible ? etiqueta(d) : null;
 
                 let estilo = "border border-niebla bg-blanco text-cafe hover:border-verde";
-                if (!d || d.estado === "pasado") estilo = "text-cafe opacity-40";
+                if (!d || d.estado === "pasado" || d.estado === "llegada_no_permitida")
+                  estilo = "text-cafe opacity-40";
                 else if (!disponible && !activo) estilo = "bg-niebla text-cafe opacity-60";
                 if (enRango) estilo = "bg-verde-tinte text-verde";
                 if (esLlegada || esSalida) estilo = "bg-verde text-crema";

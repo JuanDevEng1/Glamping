@@ -451,7 +451,7 @@ export async function obtenerCabalgata(entrada: unknown): Promise<InfoCabalgata 
   const e = esquemaEstadia.safeParse(entrada);
   if (!e.success || !process.env.DATABASE_URL) return null;
   const { llegada, salida, huespedes, adicionales } = e.data;
-  if (salida <= llegada || llegada < hoyEnBogota()) return null;
+  if (salida <= llegada || llegada <= hoyEnBogota()) return null;
   const db = getDb();
   const [config] = await db.select().from(configuracion).limit(1);
   if (!config) return null;

@@ -198,7 +198,7 @@ export type ErrorCotizacion = {
   motivo?: MotivoCodigoInvalido;
 };
 
-export type EstadoDia = "disponible" | "ocupado" | "bloqueado" | "pasado";
+export type EstadoDia = "disponible" | "ocupado" | "bloqueado" | "pasado" | "llegada_no_permitida";
 
 export type DiaCalendario = {
   fecha: string;
@@ -295,7 +295,7 @@ export function cotizar(
   const { llegada, salida, huespedes, adicionales = SIN_ADICIONALES, mascotas = 0 } = estadia;
   const { config } = datos;
 
-  if (!esFechaValida(llegada) || !esFechaValida(salida) || llegada < hoy) {
+  if (!esFechaValida(llegada) || !esFechaValida(salida) || llegada <= hoy) {
     return { ok: false, error: "fechas_invalidas" };
   }
   const cantidad = diasEntre(llegada, salida);
@@ -531,11 +531,13 @@ export function calendarioMes(mes: string, datos: DatosTarifas, hoy: string): Di
     const estado: EstadoDia =
       fecha < hoy
         ? "pasado"
-        : datos.nochesOcupadas.has(fecha)
-          ? "ocupado"
-          : noche.bloqueada
-            ? "bloqueado"
-            : "disponible";
+        : fecha === hoy
+          ? "llegada_no_permitida"
+          : datos.nochesOcupadas.has(fecha)
+            ? "ocupado"
+            : noche.bloqueada
+              ? "bloqueado"
+              : "disponible";
     return {
       fecha,
       precio: noche.precio,

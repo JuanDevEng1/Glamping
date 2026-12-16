@@ -63,6 +63,11 @@ export function Footer() {
                 </Link>
               </li>
             ))}
+            <li>
+              <Link href="/terminos" className={enlace}>
+                Términos y condiciones
+              </Link>
+            </li>
           </ul>
         </div>
       </Container>

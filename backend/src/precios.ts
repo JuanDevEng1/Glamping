@@ -69,13 +69,17 @@ export function totalAdicionales(a: Adicionales) {
   return a.adultos + a.ninos + a.menores;
 }
 
-/** "6 personas" o "8 personas (6 + 2 adicionales)". */
-export function textoPersonas(huespedes: number, adicionales: Adicionales = SIN_ADICIONALES) {
+/** "6 personas" o "6 personas (2 + 4 adicionales)". */
+export function textoPersonas(
+  huespedes: number,
+  huespedesIncluidos: number,
+  adicionales: Adicionales = SIN_ADICIONALES,
+) {
   const extra = totalAdicionales(adicionales);
-  const total = huespedes + extra;
+  const total = huespedes;
   const base = `${total} ${total === 1 ? "persona" : "personas"}`;
   if (extra === 0) return base;
-  return `${base} (${huespedes} + ${extra} ${extra === 1 ? "adicional" : "adicionales"})`;
+  return `${base} (${huespedesIncluidos} + ${extra} ${extra === 1 ? "adicional" : "adicionales"})`;
 }
 
 /** Una línea por tipo de adicional, ej. ["2 adultos", "1 niño de 4 a 11 años"]. */
@@ -124,6 +128,8 @@ export type Cotizacion = {
   /** Solo sobre baseDescuento. */
   descuento: Descuento | null;
   cabalgata: Cabalgata | null;
+  /** Valor que se obtiene del paso 1 calculado de la cantidad de huespedes base*/
+  valorInicial: number;
   /** Lo que se cobra: baseDescuento − descuento + extraMascotas + cabalgata. */
   total: number;
   moneda: "COP";
@@ -179,15 +185,15 @@ export type MotivoCodigoInvalido = "inexistente" | "vencido" | "agotado" | "fech
 export type ErrorCotizacion = {
   ok: false;
   error:
-    | "fechas_invalidas"
-    | "huespedes_invalidos"
-    | "adicionales_invalidos"
-    | "mascotas_invalidas"
-    | "minimo_noches"
-    | "no_disponible"
-    | "codigo_invalido"
-    | "cabalgata_invalida"
-    | "cabalgata_sin_cupo";
+  | "fechas_invalidas"
+  | "huespedes_invalidos"
+  | "adicionales_invalidos"
+  | "mascotas_invalidas"
+  | "minimo_noches"
+  | "no_disponible"
+  | "codigo_invalido"
+  | "cabalgata_invalida"
+  | "cabalgata_sin_cupo";
   minimo?: number;
   fecha?: string;
   motivo?: MotivoCodigoInvalido;
@@ -304,7 +310,7 @@ export function cotizar(
   if (
     cantidades.some((c) => !Number.isInteger(c) || c < 0) ||
     adicionalesTotal > config.maxAdicionales ||
-    (adicionalesTotal > 0 && huespedes < config.maxHuespedes)
+    (adicionalesTotal > 0 && huespedes <= config.huespedesIncluidos)
   ) {
     return { ok: false, error: "adicionales_invalidos" };
   }
@@ -338,7 +344,7 @@ export function cotizar(
       adicionales.ninos * config.precioAdicionalNino);
   const extraMascotas = cantidad * mascotas * config.precioMascota;
 
-  const baseDescuento = subtotal + extraPersonas + extraAdicionales;
+  const baseDescuento = subtotal + extraAdicionales;
   return {
     ok: true,
     noches,
@@ -356,6 +362,8 @@ export function cotizar(
     baseDescuento,
     descuento: null,
     cabalgata: null,
+    valorInicial: subtotal,
+    // Noches con el grupo base (huespedesIncluidos), sin extras: lo que se ve en el paso 1. 
     total: baseDescuento + extraMascotas,
     moneda: "COP",
   };

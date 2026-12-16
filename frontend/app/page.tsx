@@ -161,7 +161,7 @@ export default async function Nosotros() {
               transition={{ duration: 0.5 }}
               viewport={{ amount: 1, margin: "-20px" }}
               className="mx-auto mt-6 max-w-[65ch] opacity-85">
-              Un glamping privado para desconectarte, con espacio para hasta {maximo} personas.
+              Un glamping privado para desconectarte
             </motion.p>
             <motion.div whileHover={{ scale: 1.1 }} transition={{ delay: 0.2 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
               <Link href="/reservas" className={`${claseBoton("primario")} w-full sm:w-auto`}>

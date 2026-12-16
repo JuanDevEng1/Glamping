@@ -77,7 +77,6 @@ export function Header() {
       className={`on-dark sticky top-0 z-50 bg-verde sm:border-b-2 sm:border-b-terracota text-crema transition-shadow duration-200 ease-out ${conScroll ? "shadow-soft" : ""}`}
     >
       <Container className="flex h-16 items-center justify-between gap-4 md:h-18">
-        {/* El isotipo positivo se pierde sobre el verde: va sobre un círculo crema hasta tener la variante negativa. */}
         <Link
           href="/"
           className="flex cursor-pointer items-center gap-2 font-serif text-h3 tracking-wide transition-colors duration-200 hover:text-miel"
@@ -87,20 +86,6 @@ export function Header() {
           </span>
           LAUBURU
         </Link>
-
-        <nav aria-label="Principal" className="hidden items-center gap-6 lg:flex">
-          {navegacion.map(({ href, texto }) => (
-            <Link
-              key={href}
-              href={href}
-              aria-current={esActivo(href) ? "page" : undefined}
-              className={`text-small transition-colors duration-200 hover:text-miel ${enlaceMenu}`}
-            >
-              {texto}
-            </Link>
-          ))}
-        </nav>
-
         <div className="flex items-center gap-2 lg:gap-4">
           <SelectorMoneda className="hidden lg:inline-flex" />
           <Link href="/reservas" className={claseBoton("primario", "compacto")}>

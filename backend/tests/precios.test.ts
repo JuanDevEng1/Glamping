@@ -375,8 +375,9 @@ describe("acompañantes adicionales", () => {
     });
   });
 
-  it("solo se aceptan con el grupo base completo", () => {
-    expect(cotizar(con(1, 0, 0, 5), datos(), HOY)).toEqual({
+  it("permite acompañantes al superar los huéspedes incluidos", () => {
+    expect(cotizar(con(0, 1, 0, 3), datos(), HOY)).toMatchObject({ ok: true });
+    expect(cotizar(con(0, 1, 0, 2), datos(), HOY)).toEqual({
       ok: false,
       error: "adicionales_invalidos",
     });

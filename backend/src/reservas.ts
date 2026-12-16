@@ -830,10 +830,8 @@ export async function recibirDocumentoReserva(
   if (!r || r.estado !== "confirmada") return { ok: false, error: "no_disponible" };
   if (r.documentoRecibidoEn) return { ok: false, error: "ya_recibido" };
 
-  const [config] = await db
-    .select({ horaCheckin: configuracion.horaCheckin, horaCheckout: configuracion.horaCheckout })
-    .from(configuracion)
-    .limit(1);
+  const [config] = await db.select().from(configuracion).limit(1);
+  if (!config) return { ok: false, error: "sin_configuracion" };
   const noches = diasEntre(r.fechaLlegada, r.fechaSalida);
   const tipo = TIPOS_DOCUMENTO[r.tipoDocumento as TipoDocumento] ?? r.tipoDocumento;
   const adicionales = adicionalesDe(r);
@@ -850,7 +848,7 @@ export async function recibirDocumentoReserva(
         `Documento registrado: ${tipo} ${r.documento}`,
         `Llegada (check-in): ${fechaLarga(r.fechaLlegada)}${desde}`,
         `Salida (check-out): ${fechaLarga(r.fechaSalida)}${hasta} (${noches} ${noches === 1 ? "noche" : "noches"})`,
-        `Huéspedes: ${textoPersonas(r.huespedes, adicionales)}`,
+        `Huéspedes: ${textoPersonas(r.huespedes, config.huespedesIncluidos, adicionales)}`,
         ...(totalAdicionales(adicionales) > 0
           ? [`Adicionales: ${detalleAdicionales(adicionales).join(", ")}`]
           : []),

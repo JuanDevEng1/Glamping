@@ -10,6 +10,7 @@ import {
   cotizar,
   opcionesCabalgata,
   personasCabalgata,
+  textoPersonas,
   turnoEnEstadia,
   type AjusteFecha,
   type CodigoDescuento,
@@ -69,6 +70,14 @@ const estadia = (llegada: string, salida: string, huespedes = 2) => ({
   llegada,
   salida,
   huespedes,
+});
+
+describe("textoPersonas", () => {
+  it("suma los acompañantes al total y los muestra en el desglose", () => {
+    expect(textoPersonas(2, { adultos: 1, ninos: 1, menores: 1 })).toBe(
+      "5 personas (2 + 3 adicionales)",
+    );
+  });
 });
 
 describe("clasificarNoche", () => {

@@ -85,6 +85,13 @@
       "when": 1796494276428,
       "tag": "0011_sin_deposito",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797448970067,
+      "tag": "0012_autoriza_datos_sensibles",
+      "breakpoints": true
     }
   ]
 }

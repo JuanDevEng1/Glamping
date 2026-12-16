@@ -122,13 +122,13 @@ const secciones: SeccionTerminos[] = [
       {
         titulo: "Tratamiento de datos personales",
         parrafos: [
-          "De acuerdo con la Ley 1581 de 2012 y el Decreto 1377 de 2013, al reservar autorizas a Lauburu Glamping a recolectar, almacenar, usar y tratar tus datos personales para gestionar la reserva, la facturación, la seguridad durante la estadía y la atención al usuario.",
+          "De acuerdo con la Ley 1581 de 2012 y el Decreto 1377 de 2013, al reservar autorizas a Lauburu Glamping a recolectar, almacenar, usar y tratar tus datos personales para gestionar la reserva, la facturación, la seguridad durante la estadía y la atención al usuario. Esta aceptación general no autoriza el tratamiento de datos sensibles; para estos se solicita una autorización independiente y opcional.",
         ],
       },
       {
         titulo: "Información de salud y alergias",
         parrafos: [
-          "La información sobre alergias, restricciones médicas o condiciones de salud es sensible. Autorizas expresamente su tratamiento para prevenir riesgos y atender necesidades logísticas.",
+          "Compartir información sobre alergias, restricciones médicas o condiciones de salud es opcional. Antes de mostrar el campo para ingresarla, te pediremos una autorización expresa y separada para tratarla únicamente con el fin de prevenir riesgos y atender necesidades logísticas. Puedes rechazarla y continuar con la reserva; si no autorizas, no solicitaremos ni guardaremos esta información.",
           "Entregar esta información no implica que el establecimiento asuma responsabilidad médica, diagnóstica o de custodia. Te corresponde llevar tus medicamentos y tomar las precauciones necesarias.",
         ],
       },

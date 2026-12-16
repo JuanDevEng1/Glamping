@@ -69,17 +69,16 @@ export function totalAdicionales(a: Adicionales) {
   return a.adultos + a.ninos + a.menores;
 }
 
-/** "6 personas" o "6 personas (2 + 4 adicionales)". */
+/** "6 personas" o "10 personas (6 + 4 adicionales)". */
 export function textoPersonas(
   huespedes: number,
-  huespedesIncluidos: number,
   adicionales: Adicionales = SIN_ADICIONALES,
 ) {
   const extra = totalAdicionales(adicionales);
-  const total = huespedes;
+  const total = huespedes + extra;
   const base = `${total} ${total === 1 ? "persona" : "personas"}`;
   if (extra === 0) return base;
-  return `${base} (${huespedesIncluidos} + ${extra} ${extra === 1 ? "adicional" : "adicionales"})`;
+  return `${base} (${huespedes} + ${extra} ${extra === 1 ? "adicional" : "adicionales"})`;
 }
 
 /** Una línea por tipo de adicional, ej. ["2 adultos", "1 niño de 4 a 11 años"]. */
@@ -344,7 +343,7 @@ export function cotizar(
       adicionales.ninos * config.precioAdicionalNino);
   const extraMascotas = cantidad * mascotas * config.precioMascota;
 
-  const baseDescuento = subtotal + extraAdicionales;
+  const baseDescuento = subtotal + extraPersonas + extraAdicionales;
   return {
     ok: true,
     noches,

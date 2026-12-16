@@ -85,6 +85,7 @@ type Datos = {
   ciudad: string;
   comentarios: string;
   alergias: string;
+  autorizaDatosSensibles: boolean;
   contactoEmergencia: string;
   telefonoEmergencia: string;
   aceptaTerminos: boolean;
@@ -100,6 +101,7 @@ const datosIniciales: Datos = {
   ciudad: "",
   comentarios: "",
   alergias: "",
+  autorizaDatosSensibles: false,
   contactoEmergencia: "",
   telefonoEmergencia: "",
   aceptaTerminos: false,
@@ -432,7 +434,7 @@ function Resumen({
         </div>
         <div>
           <dt className="font-medium text-verde">Huéspedes</dt>
-          <dd>{textoPersonas(huespedes, config.huespedesIncluidos, adicionales)}</dd>
+          <dd>{textoPersonas(huespedes, adicionales)}</dd>
         </div>
         {mascotas > 0 && (
           <div>
@@ -451,7 +453,7 @@ function Resumen({
               <p className="flex items-baseline justify-between gap-4">
                 <span className="font-medium text-verde">Total</span>
                 <span className="text-h3 font-bold text-verde">
-                  {adicionales.adultos > 0 || adicionales.menores > 0 || adicionales.ninos > 0 ? <Precio cop={cot.total} trm={trm?.valor ?? null} /> : <Precio cop={cot.valorInicial} trm={trm?.valor ?? null} />}
+                  <Precio cop={cot.total} trm={trm?.valor ?? null} />
                 </span>
               </p>
               {cot.descuento && (
@@ -1206,8 +1208,9 @@ export function FlujoReserva({
                   {config.maxAdicionales > 0 && !grupoCompleto && (
                     <>
                       {" "}
-                      ¿Son más de {config.huespedesIncluidos}? Al llegar a {config.huespedesIncluidos} personas
-                      puedes sumar acompañantes adicionales.
+                      ¿Son más de {config.huespedesIncluidos}? Al aumentar el número de huéspedes por
+                      encima de {config.huespedesIncluidos}, aparecerá la opción para sumar
+                      acompañantes adicionales.
                     </>
                   )}
                 </p>
@@ -1478,24 +1481,55 @@ export function FlujoReserva({
                     />
                   </Campo>
 
-                  <Campo
-                    id="campo-alergias"
-                    etiqueta="Alergias o restricciones alimentarias (opcional)"
-                    ayuda={`De cualquier persona del grupo, para tenerlo en cuenta en las comidas. ${datos.alergias.length}/300`}
-                    error={err("alergias")}
-                    className="sm:col-span-2"
-                  >
-                    <textarea
+                  <div className="sm:col-span-2">
+                    <label className="flex items-start gap-3">
+                      <input
+                        id="campo-autorizaDatosSensibles"
+                        type="checkbox"
+                        checked={datos.autorizaDatosSensibles}
+                        onChange={(e) => {
+                          const autoriza = e.target.checked;
+                          actualizar("autorizaDatosSensibles", autoriza);
+                          if (!autoriza) actualizar("alergias", "");
+                        }}
+                        aria-describedby="ayuda-autorizaDatosSensibles"
+                        className="mt-1 size-5 shrink-0 accent-verde"
+                      />
+                      <span>
+                        Autorizo opcionalmente el tratamiento de alergias, restricciones médicas o
+                        información de salud que decida compartir, para prevenir riesgos y atender
+                        necesidades logísticas.
+                        <span
+                          id="ayuda-autorizaDatosSensibles"
+                          className="mt-1 block text-small text-cafe"
+                        >
+                          Puedes no autorizar y continuar con la reserva. Si autorizas, aparecerá
+                          un campo opcional para compartir esta información.
+                        </span>
+                      </span>
+                    </label>
+                  </div>
+
+                  {datos.autorizaDatosSensibles && (
+                    <Campo
                       id="campo-alergias"
-                      rows={2}
-                      maxLength={300}
-                      value={datos.alergias}
-                      onChange={(e) => actualizar("alergias", e.target.value)}
-                      aria-invalid={!!err("alergias")}
-                      aria-describedby={describe("alergias", true)}
-                      className={`${claseCampo(!!err("alergias"))} h-auto py-3`}
-                    />
-                  </Campo>
+                      etiqueta="Alergias o restricciones alimentarias (opcional)"
+                      ayuda={`De cualquier persona del grupo, para tenerlo en cuenta en las comidas. ${datos.alergias.length}/300`}
+                      error={err("alergias")}
+                      className="sm:col-span-2"
+                    >
+                      <textarea
+                        id="campo-alergias"
+                        rows={2}
+                        maxLength={300}
+                        value={datos.alergias}
+                        onChange={(e) => actualizar("alergias", e.target.value)}
+                        aria-invalid={!!err("alergias")}
+                        aria-describedby={describe("alergias", true)}
+                        className={`${claseCampo(!!err("alergias"))} h-auto py-3`}
+                      />
+                    </Campo>
+                  )}
 
                   <Campo
                     id="campo-contactoEmergencia"

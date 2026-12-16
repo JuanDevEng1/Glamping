@@ -145,6 +145,7 @@ export const esquemaHuesped = z.object({
   ciudad: opcional(80, "Máximo 80 caracteres"),
   comentarios: opcional(300, "Máximo 300 caracteres"),
   alergias: opcional(300, "Máximo 300 caracteres"),
+  autorizaDatosSensibles: z.boolean().default(false),
   contactoEmergencia: z
     .string()
     .trim()
@@ -518,7 +519,12 @@ export async function crearReservaPendiente(entrada: {
   if (!process.env.DATABASE_URL) return { ok: false, error: "sin_configuracion" };
 
   const { llegada, salida, huespedes, adicionales, mascotas } = estadia.data;
-  const { aceptaTerminos: _, ...datosHuesped } = huesped.data;
+  const {
+    aceptaTerminos: _,
+    alergias,
+    autorizaDatosSensibles,
+    ...datosHuesped
+  } = huesped.data;
   if (salida <= llegada) return { ok: false, error: "fechas_invalidas" };
 
   try {
@@ -566,6 +572,8 @@ export async function crearReservaPendiente(entrada: {
           cabalgataPersonas: cabalgata?.personas ?? 0,
           cabalgataCop: cabalgata?.subtotal ?? 0,
           desglose: cotizacion.noches,
+          alergias: autorizaDatosSensibles ? alergias : null,
+          autorizaDatosSensibles,
           ...datosHuesped,
           expiraEn: sql`now() + make_interval(mins => ${datos.config.minutosHold})`,
           terminosVersion: datos.config.versionTerminos,
@@ -848,12 +856,14 @@ export async function recibirDocumentoReserva(
         `Documento registrado: ${tipo} ${r.documento}`,
         `Llegada (check-in): ${fechaLarga(r.fechaLlegada)}${desde}`,
         `Salida (check-out): ${fechaLarga(r.fechaSalida)}${hasta} (${noches} ${noches === 1 ? "noche" : "noches"})`,
-        `Huéspedes: ${textoPersonas(r.huespedes, config.huespedesIncluidos, adicionales)}`,
+        `Huéspedes: ${textoPersonas(r.huespedes, adicionales)}`,
         ...(totalAdicionales(adicionales) > 0
           ? [`Adicionales: ${detalleAdicionales(adicionales).join(", ")}`]
           : []),
         ...(r.mascotas > 0 ? [`Mascotas: ${r.mascotas}`] : []),
-        `Alergias o restricciones alimentarias: ${r.alergias ?? "ninguna indicada"}`,
+        ...(r.autorizaDatosSensibles
+          ? [`Alergias o restricciones alimentarias: ${r.alergias ?? "ninguna indicada"}`]
+          : []),
         `Correo: ${r.correo}`,
         `Celular: ${r.telefono}`,
         ...(r.contactoEmergencia

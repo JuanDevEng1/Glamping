@@ -196,6 +196,7 @@ export const reservas = pgTable(
     comentarios: text(),
     /** Alergias o restricciones alimentarias del grupo. */
     alergias: text(),
+    autorizaDatosSensibles: boolean().notNull().default(false),
     /** Obligatorios en reservas nuevas; nulos en las anteriores a este campo. */
     contactoEmergencia: text(),
     telefonoEmergencia: text(),

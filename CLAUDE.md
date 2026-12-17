@@ -46,7 +46,7 @@ Next.js 15 (App Router) · TypeScript estricto · Tailwind v4 · PostgreSQL + Dr
 
 - Secretos solo en variables de entorno. Nunca en el código, en logs ni en componentes de cliente (`NEXT_PUBLIC_` solo para llaves públicas).
 - Valida toda entrada con Zod en el servidor.
-- No hay panel de administración (`/panel`): el admin recibe lo que necesita por correo (`CORREO_ADMIN`), por ejemplo el documento de identidad que sube el titular después de pagar. Ese archivo no se guarda en el servidor.
+- No hay panel de administración (`/panel`): el admin recibe lo que necesita por correo (`CORREO_ADMIN`). Después del pago, la persona titular debe enviar, antes de la llegada, el documento de identidad de cada huésped registrado; los archivos no se guardan en el servidor.
 - No registres datos personales completos ni datos de tarjetas en logs.
 
 ## UI

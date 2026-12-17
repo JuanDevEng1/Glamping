@@ -413,6 +413,90 @@ describe.skipIf(!url)("reservas en BD de pruebas", () => {
     }
   });
 
+  it("recibe los documentos de cada huésped y permite reintentar una carga fallida", async () => {
+    const { configuracion, getDb, reservas } = await import("../src/db");
+    const { crearReservaPendiente, obtenerReservaPublica, recibirDocumentoReserva } =
+      await import("../src/reservas");
+    const { hoyEnBogota } = await import("../src/moneda");
+    const { sumarDias } = await import("../src/precios");
+
+    await getDb()
+      .insert(configuracion)
+      .values({ precioBase: 280_000, precioAlto: 350_000, precioPersonaExtra: 60_000 })
+      .onConflictDoNothing();
+    vi.stubEnv("RESEND_API_KEY", "re_prueba");
+    vi.stubEnv("CORREO_REMITENTE", "Lauburu <onboarding@resend.dev>");
+    vi.stubEnv("CORREO_ADMIN", "admin@example.com");
+    const resend = vi.fn(async () => Response.json({ id: "correo-prueba" }));
+    vi.stubGlobal("fetch", resend);
+
+    const llegada = sumarDias(hoyEnBogota(), 530);
+    const creada = await crearReservaPendiente({
+      estadia: {
+        llegada,
+        salida: sumarDias(llegada, 2),
+        huespedes: 3,
+        adicionales: { adultos: 1, ninos: 1, menores: 0 },
+      },
+      huesped: {
+        nombre: "Titular Prueba",
+        tipoDocumento: "CC",
+        documento: "1000001",
+        correo: "prueba@example.com",
+        telefono: "3000000000",
+        pais: "Colombia",
+        contactoEmergencia: "Contacto Prueba",
+        telefonoEmergencia: "3110000000",
+        aceptaTerminos: true,
+        acompanantes: [
+          { categoria: "adulto", nombre: "Ana Prueba", tipoDocumento: "CC", documento: "1000002" },
+          { categoria: "adulto", nombre: "Luis Prueba", tipoDocumento: "CC", documento: "1000003" },
+          { categoria: "nino", nombre: "Sofía Prueba", tipoDocumento: "TI", documento: "1000004" },
+          {
+            categoria: "adulto",
+            nombre: "Pedro Prueba",
+            tipoDocumento: "CC",
+            documento: "1000005",
+          },
+        ],
+      },
+    });
+    if (!creada.ok) throw new Error(`No se creó la reserva: ${creada.error}`);
+    codigos.push(creada.codigo);
+    await getDb()
+      .update(reservas)
+      .set({ estado: "confirmada" })
+      .where(eq(reservas.codigo, creada.codigo));
+
+    const archivo = new Blob([PDF], { type: "application/pdf" });
+    try {
+      expect(await recibirDocumentoReserva(creada.codigo, archivo, 0)).toEqual({ ok: true });
+
+      resend.mockImplementationOnce(async () => Response.json({ error: "fallo" }, { status: 500 }));
+      expect(await recibirDocumentoReserva(creada.codigo, archivo, 1)).toEqual({
+        ok: false,
+        error: "error_correo",
+      });
+      const documentosParciales = (await obtenerReservaPublica(creada.codigo))?.documentos;
+      expect(documentosParciales).toHaveLength(5);
+      expect(documentosParciales?.[0]).toMatchObject({ indice: 0, recibido: true });
+      expect(documentosParciales?.[1]).toMatchObject({ indice: 1, recibido: false });
+
+      for (const indice of [1, 2, 3, 4]) {
+        expect(await recibirDocumentoReserva(creada.codigo, archivo, indice)).toEqual({ ok: true });
+      }
+
+      const documentos = (await obtenerReservaPublica(creada.codigo))?.documentos;
+      expect(documentos).toHaveLength(5);
+      expect(documentos?.every((documento) => documento.recibido)).toBe(true);
+      expect(JSON.stringify(documentos)).not.toContain("100000");
+      expect(resend).toHaveBeenCalledTimes(6);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("una reserva con código guarda el descuento y cobra el total con descuento", async () => {
     const { getDb, reservas } = await import("../src/db");
     const { crearReservaPendiente } = await import("../src/reservas");

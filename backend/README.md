@@ -94,9 +94,9 @@ Cada vez que llegue una migración (por ejemplo, tras un `git pull`), corre `npm
 
 Sin las variables de PayPal, el sitio funciona igual, pero el paso de pago solo ofrece WhatsApp.
 
-### Sin depósito de garantía
+### Depósito de garantía
 
-El sitio no pide depósito de garantía con ninguna pasarela: el huésped paga la reserva y listo. La columna `configuracion.monto_deposito` y las columnas de depósito de `pagos` se eliminaron en la migración `0011`.
+El depósito de garantía de $100.000 COP se entrega en efectivo a Mauricio Ocampo al llegar y se devuelve al salir, después de revisar el alojamiento, descontando daños si corresponde. No se cobra por PayPal ni Bold, y el sistema no lo almacena. Por eso no hay columnas de depósito en la base de datos; las columnas anteriores se eliminaron en la migración `0011`.
 
 ### Probar Bold en local
 

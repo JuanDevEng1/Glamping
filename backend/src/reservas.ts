@@ -30,6 +30,8 @@ import {
   reservas,
   servicios,
   temporadas,
+  type AcompananteReserva,
+  type CategoriaAcompanante,
   type Configuracion,
   type Foto,
   type Db,
@@ -104,13 +106,73 @@ export const esquemaEstadia = z.object({
   mascotas: cantidad,
 });
 
-export const TIPOS_DOCUMENTO = {
+export const TIPOS_DOCUMENTO_ADULTO = {
   CC: "Cédula de ciudadanía",
   CE: "Cédula de extranjería",
   PA: "Pasaporte",
 } as const;
 
+export const TIPOS_DOCUMENTO_MENOR = {
+  TI: "Tarjeta de identidad",
+  RC: "Registro civil",
+  PA: "Pasaporte",
+} as const;
+
+export const TIPOS_DOCUMENTO = {
+  ...TIPOS_DOCUMENTO_ADULTO,
+  TI: "Tarjeta de identidad",
+  RC: "Registro civil",
+} as const;
+
+export type TipoDocumentoAdulto = keyof typeof TIPOS_DOCUMENTO_ADULTO;
+export type TipoDocumentoMenor = keyof typeof TIPOS_DOCUMENTO_MENOR;
 export type TipoDocumento = keyof typeof TIPOS_DOCUMENTO;
+
+export const CATEGORIAS_ACOMPANANTE = ["adulto", "nino", "menor"] as const;
+
+const esquemaNombre = z
+  .string()
+  .trim()
+  .min(3, { error: "Escribe el nombre completo" })
+  .max(120, { error: "Máximo 120 caracteres" });
+
+const esquemaNumeroDocumento = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z0-9-]{4,20}$/, { error: "Revisa el número de documento" });
+
+const CLAVES_DOC_ADULTO = Object.keys(TIPOS_DOCUMENTO_ADULTO) as [
+  TipoDocumentoAdulto,
+  ...TipoDocumentoAdulto[],
+];
+const CLAVES_DOC_MENOR = Object.keys(TIPOS_DOCUMENTO_MENOR) as [
+  TipoDocumentoMenor,
+  ...TipoDocumentoMenor[],
+];
+
+export const esquemaAcompanante = z
+  .object({
+    categoria: z.enum(CATEGORIAS_ACOMPANANTE),
+    nombre: esquemaNombre,
+    tipoDocumento: z.string().trim().min(1, { error: "Elige el tipo de documento" }),
+    documento: esquemaNumeroDocumento,
+  })
+  .superRefine((a, ctx) => {
+    const permitidos: readonly string[] =
+      a.categoria === "adulto" ? CLAVES_DOC_ADULTO : CLAVES_DOC_MENOR;
+    if (!permitidos.includes(a.tipoDocumento)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["tipoDocumento"],
+        message:
+          a.categoria === "adulto"
+            ? "Elige un documento válido para adulto"
+            : "Elige un documento válido para menor de edad",
+      });
+    }
+  });
+
+export type EntradaAcompanante = z.infer<typeof esquemaAcompanante>;
 
 const celular = (error: string) =>
   z
@@ -132,13 +194,10 @@ export const esquemaHuesped = z.object({
     .trim()
     .min(3, { error: "Escribe tu nombre completo" })
     .max(120, { error: "Máximo 120 caracteres" }),
-  tipoDocumento: z.enum(Object.keys(TIPOS_DOCUMENTO) as [TipoDocumento, ...TipoDocumento[]], {
+  tipoDocumento: z.enum(CLAVES_DOC_ADULTO, {
     error: "Elige el tipo de documento",
   }),
-  documento: z
-    .string()
-    .trim()
-    .regex(/^[A-Za-z0-9-]{4,20}$/, { error: "Revisa el número de documento" }),
+  documento: esquemaNumeroDocumento,
   correo: z.email({ error: "Revisa tu correo electrónico" }).max(200),
   telefono: celular("Revisa tu número de celular"),
   pais: z.string().trim().min(2, { error: "Escribe tu país" }).max(60),
@@ -154,10 +213,57 @@ export const esquemaHuesped = z.object({
   telefonoEmergencia: celular("Revisa el celular de tu contacto de emergencia"),
   aceptaTerminos: z.literal(true, {
     error: "Debes aceptar los términos y la política de cancelación",
-  })
+  }),
+  acompanantes: z.array(esquemaAcompanante).max(9).default([]),
 });
 
 export type EntradaHuesped = z.input<typeof esquemaHuesped>;
+
+/** Convierte los errores de Zod de `esquemaHuesped` incluyendo cada campo de `acompanante-i-campo`. */
+export function extraerErroresHuesped(error: z.ZodError): Record<string, string[] | undefined> {
+  const errores: Record<string, string[] | undefined> = {};
+  for (const issue of error.issues) {
+    const [raiz, indice, campo] = issue.path;
+    const clave =
+      raiz === "acompanantes" && typeof indice === "number" && typeof campo === "string"
+        ? `acompanante-${indice}-${campo}`
+        : typeof raiz === "string"
+          ? raiz
+          : "datos";
+    (errores[clave] ??= []).push(issue.message);
+  }
+  return errores;
+}
+
+/** Verifica que los acompañantes coincidan con el número y edades elegidos en la estadía. */
+export function validarAcompanantesEstadia(
+  estadia: { huespedes: number; adicionales: Adicionales },
+  acompanantes: EntradaAcompanante[],
+): Record<string, string[] | undefined> | null {
+  const requeridos = estadia.huespedes - 1 + totalAdicionales(estadia.adicionales);
+  if (acompanantes.length !== requeridos) {
+    return {
+      acompanantes: [
+        `Debes ingresar los datos y documentos de las ${requeridos + 1} personas de la reserva.`,
+      ],
+    };
+  }
+  const conteo: Record<CategoriaAcompanante, number> = { adulto: 0, nino: 0, menor: 0 };
+  for (const a of acompanantes) conteo[a.categoria]++;
+  const menoresRequeridos = estadia.adicionales.ninos + estadia.adicionales.menores;
+  if (
+    conteo.adulto < estadia.adicionales.adultos ||
+    conteo.nino + conteo.menor < menoresRequeridos ||
+    conteo.menor < estadia.adicionales.menores
+  ) {
+    return {
+      acompanantes: [
+        "La cantidad de adultos y niños registrados no coincide con los huéspedes elegidos.",
+      ],
+    };
+  }
+  return null;
+}
 
 // ---------------------------------------------------------------------------
 // Datos de tarifas desde la BD
@@ -513,8 +619,12 @@ export async function crearReservaPendiente(entrada: {
     return {
       ok: false,
       error: "datos_invalidos",
-      errores: z.flattenError(huesped.error).fieldErrors,
+      errores: extraerErroresHuesped(huesped.error),
     };
+  }
+  const errorAcompanantes = validarAcompanantesEstadia(estadia.data, huesped.data.acompanantes);
+  if (errorAcompanantes) {
+    return { ok: false, error: "datos_invalidos", errores: errorAcompanantes };
   }
   if (!process.env.DATABASE_URL) return { ok: false, error: "sin_configuracion" };
 
@@ -523,8 +633,13 @@ export async function crearReservaPendiente(entrada: {
     aceptaTerminos: _,
     alergias,
     autorizaDatosSensibles,
+    acompanantes,
     ...datosHuesped
   } = huesped.data;
+  const acompanantesGuardar: AcompananteReserva[] = acompanantes.map((a) => ({
+    ...a,
+    documentoRecibidoEn: null,
+  }));
   if (salida <= llegada) return { ok: false, error: "fechas_invalidas" };
 
   try {
@@ -572,6 +687,7 @@ export async function crearReservaPendiente(entrada: {
           cabalgataPersonas: cabalgata?.personas ?? 0,
           cabalgataCop: cabalgata?.subtotal ?? 0,
           desglose: cotizacion.noches,
+          acompanantes: acompanantesGuardar,
           alergias: autorizaDatosSensibles ? alergias : null,
           autorizaDatosSensibles,
           ...datosHuesped,
@@ -614,11 +730,12 @@ export async function confirmarReserva(
   tx: Tx,
   reservaId: number,
   pasarela: string,
-): Promise<"confirmada" | "no_disponible" | "sin_cupo"> {
+): Promise<"confirmada" | "ya_confirmada" | "no_disponible" | "sin_cupo"> {
   try {
-    await tx.transaction(async (sp) => {
+    return await tx.transaction(async (sp) => {
       const [r] = await sp
         .select({
+          estado: reservas.estado,
           servicioId: reservas.cabalgataServicioId,
           fecha: reservas.cabalgataFecha,
           turno: reservas.cabalgataTurno,
@@ -626,6 +743,8 @@ export async function confirmarReserva(
         })
         .from(reservas)
         .where(eq(reservas.id, reservaId));
+      if (!r) return "no_disponible";
+      if (r.estado === "confirmada") return "ya_confirmada";
       if (r?.servicioId && r.fecha && r.turno !== null) {
         const [config] = await sp.select().from(configuracion).limit(1);
         const [cabalgata] = config
@@ -649,12 +768,13 @@ export async function confirmarReserva(
             ne(reservas.id, reservaId),
           ),
         );
-      await sp
+      const actualizada = await sp
         .update(reservas)
         .set({ estado: "confirmada", pasarela })
-        .where(eq(reservas.id, reservaId));
+        .where(and(eq(reservas.id, reservaId), ne(reservas.estado, "confirmada")))
+        .returning({ id: reservas.id });
+      return actualizada.length > 0 ? "confirmada" : "ya_confirmada";
     });
-    return "confirmada";
   } catch (error) {
     if (esViolacionSinCruce(error)) return "no_disponible";
     if (error instanceof SinCupoCabalgata) return "sin_cupo";
@@ -668,6 +788,13 @@ export function enmascararCorreo(correo: string) {
   const [usuario = "", dominio = ""] = correo.split("@");
   return `${usuario.slice(0, 1)}***@${dominio}`;
 }
+
+export type DocumentoPersonaPublico = {
+  indice: number;
+  etiqueta: string;
+  tipoDocumento: string;
+  recibido: boolean;
+};
 
 export type ReservaPublica = {
   codigo: string;
@@ -683,6 +810,7 @@ export type ReservaPublica = {
   totalCop: number;
   expiraEn: string;
   documentoRecibido: boolean;
+  documentos: DocumentoPersonaPublico[];
   cabalgata: {
     nombre: string;
     fecha: string;
@@ -691,6 +819,43 @@ export type ReservaPublica = {
     totalCop: number;
   } | null;
 };
+
+const ETIQUETA_CATEGORIA: Record<CategoriaAcompanante, string> = {
+  adulto: "Adulto",
+  nino: "Niño (4 a 11 años)",
+  menor: "Menor de 4 años",
+};
+
+/** Lista pública de documentos requeridos (solo primer nombre y categoría; nunca números). */
+export function resumenDocumentosReserva(r: {
+  nombre: string;
+  tipoDocumento: string;
+  documentoRecibidoEn: Date | null;
+  acompanantes: AcompananteReserva[];
+}): DocumentoPersonaPublico[] {
+  const primerNombre = (completo: string) => completo.trim().split(/\s+/)[0] ?? "";
+  const tipoDe = (codigo: string) => TIPOS_DOCUMENTO[codigo as TipoDocumento] ?? codigo;
+  const titular = primerNombre(r.nombre);
+  const lista: DocumentoPersonaPublico[] = [
+    {
+      indice: 0,
+      etiqueta: titular ? `Titular (${titular})` : "Titular",
+      tipoDocumento: tipoDe(r.tipoDocumento),
+      recibido: r.documentoRecibidoEn !== null,
+    },
+  ];
+  for (const [i, a] of r.acompanantes.entries()) {
+    const nombre = primerNombre(a.nombre);
+    const cat = ETIQUETA_CATEGORIA[a.categoria];
+    lista.push({
+      indice: i + 1,
+      etiqueta: `Persona ${i + 2} (${nombre ? `${nombre} · ` : ""}${cat})`,
+      tipoDocumento: tipoDe(a.tipoDocumento),
+      recibido: a.documentoRecibidoEn !== null,
+    });
+  }
+  return lista;
+}
 
 function adicionalesDe(r: {
   adultosAdicionales: number;
@@ -724,6 +889,8 @@ export async function obtenerReservaPublica(codigo: string): Promise<ReservaPubl
       totalCop: reservas.totalCop,
       expiraEn: reservas.expiraEn,
       documentoRecibidoEn: reservas.documentoRecibidoEn,
+      tipoDocumento: reservas.tipoDocumento,
+      acompanantes: reservas.acompanantes,
       cabalgataFecha: reservas.cabalgataFecha,
       cabalgataTurno: reservas.cabalgataTurno,
       cabalgataPersonas: reservas.cabalgataPersonas,
@@ -740,6 +907,8 @@ export async function obtenerReservaPublica(codigo: string): Promise<ReservaPubl
     r.estado === "pendiente" && r.expiraEn.getTime() < Date.now() ? "expirada" : r.estado;
   const {
     documentoRecibidoEn,
+    tipoDocumento,
+    acompanantes,
     adultosAdicionales: _a,
     ninosAdicionales: _n,
     menoresAdicionales: _m,
@@ -750,6 +919,12 @@ export async function obtenerReservaPublica(codigo: string): Promise<ReservaPubl
     cabalgataNombre,
     ...resto
   } = r;
+  const documentos = resumenDocumentosReserva({
+    nombre: r.nombre,
+    tipoDocumento,
+    documentoRecibidoEn,
+    acompanantes,
+  });
   return {
     ...resto,
     adicionales: adicionalesDe(r),
@@ -757,7 +932,8 @@ export async function obtenerReservaPublica(codigo: string): Promise<ReservaPubl
     nombre: r.nombre.split(" ")[0] ?? r.nombre,
     correo: enmascararCorreo(r.correo),
     expiraEn: r.expiraEn.toISOString(),
-    documentoRecibido: documentoRecibidoEn !== null,
+    documentoRecibido: documentos.every((d) => d.recibido),
+    documentos,
     cabalgata:
       cabalgataFecha && cabalgataTurno !== null
         ? {
@@ -815,15 +991,72 @@ const horaCorta = (hora: string) => {
   return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "a. m." : "p. m."}`;
 };
 
+/** Envía al huésped el resumen de su reserva web confirmada y el aviso del depósito presencial. */
+export async function enviarConfirmacionReserva(reservaId: number): Promise<void> {
+  if (!process.env.DATABASE_URL || !correoConfigurado()) {
+    console.error(
+      `No se pudo preparar el correo de confirmación de la reserva ${reservaId}: correo no configurado`,
+    );
+    return;
+  }
+  const [r] = await getDb()
+    .select()
+    .from(reservas)
+    .where(
+      and(
+        eq(reservas.id, reservaId),
+        eq(reservas.estado, "confirmada"),
+        eq(reservas.origen, "web"),
+      ),
+    )
+    .limit(1);
+  if (!r) return;
+
+  const [config] = await getDb()
+    .select({ horaCheckin: configuracion.horaCheckin, horaCheckout: configuracion.horaCheckout })
+    .from(configuracion)
+    .limit(1);
+  const desde = config ? `, desde las ${horaCorta(config.horaCheckin)}` : "";
+  const hasta = config ? `, hasta las ${horaCorta(config.horaCheckout)}` : "";
+  const adicionales = adicionalesDe(r);
+
+  await enviarCorreo({
+    para: [r.correo],
+    asunto: `Tu reserva ${r.codigo} está confirmada · Lauburu Glamping`,
+    texto: [
+      `Hola ${r.nombre}:`,
+      "",
+      `Tu reserva ${r.codigo} en Lauburu Glamping está confirmada.`,
+      `Llegada (check-in): ${fechaLarga(r.fechaLlegada)}${desde}`,
+      `Salida (check-out): ${fechaLarga(r.fechaSalida)}${hasta}`,
+      `Huéspedes: ${textoPersonas(r.huespedes, adicionales)}`,
+      "",
+      "Recuerda llevar $100.000 COP en efectivo y entregarlos al llegar a Mauricio Ocampo, encargado del glamping (teléfono: 3046768972). Este depósito de garantía no está incluido en el pago en línea.",
+      "Al salir, después de revisar el alojamiento y el inventario, Mauricio te devolverá el depósito si todo está en buenas condiciones. Si hay daños, faltantes o averías, se descontará el valor correspondiente y se devolverá el saldo restante.",
+      "",
+      "Gracias por reservar con Lauburu Glamping.",
+    ].join("\n"),
+  });
+}
+
 /**
- * Envía al admin, como adjunto, el documento que sube el titular de una reserva confirmada.
- * El archivo no se guarda: solo se marca `documentoRecibidoEn`. Se acepta uno por reserva.
+ * Envía al admin, como adjunto, el documento que sube una persona de una reserva confirmada
+ * (`indice = 0` para el titular, `1..N` para cada acompañante). El archivo no se guarda: solo se
+ * marca su fecha de recepción. Se acepta uno por persona.
  */
 export async function recibirDocumentoReserva(
   codigo: unknown,
   archivo: unknown,
+  indice: unknown = 0,
 ): Promise<ResultadoDocumento> {
-  if (typeof codigo !== "string" || !/^LAU-[A-Z0-9]{8}$/.test(codigo) || !(archivo instanceof Blob))
+  if (
+    typeof codigo !== "string" ||
+    !/^LAU-[A-Z0-9]{8}$/.test(codigo) ||
+    !(archivo instanceof Blob) ||
+    typeof indice !== "number" ||
+    !Number.isInteger(indice) ||
+    indice < 0
+  )
     return { ok: false, error: "datos_invalidos" };
   const admin = correosAdmin();
   if (!process.env.DATABASE_URL || !correoConfigurado() || admin.length === 0)
@@ -836,30 +1069,62 @@ export async function recibirDocumentoReserva(
   const db = getDb();
   const [r] = await db.select().from(reservas).where(eq(reservas.codigo, codigo)).limit(1);
   if (!r || r.estado !== "confirmada") return { ok: false, error: "no_disponible" };
-  if (r.documentoRecibidoEn) return { ok: false, error: "ya_recibido" };
+
+  const tipoDe = (t: string) => TIPOS_DOCUMENTO[t as TipoDocumento] ?? t;
+  let persona: { rol: string; nombre: string; tipo: string; documento: string };
+  if (indice === 0) {
+    if (r.documentoRecibidoEn) return { ok: false, error: "ya_recibido" };
+    persona = { rol: "Titular", nombre: r.nombre, tipo: r.tipoDocumento, documento: r.documento };
+  } else {
+    const acomp = r.acompanantes[indice - 1];
+    if (!acomp) return { ok: false, error: "datos_invalidos" };
+    if (acomp.documentoRecibidoEn) return { ok: false, error: "ya_recibido" };
+    persona = {
+      rol: `Persona ${indice + 1} (${ETIQUETA_CATEGORIA[acomp.categoria]})`,
+      nombre: acomp.nombre,
+      tipo: acomp.tipoDocumento,
+      documento: acomp.documento,
+    };
+  }
 
   const [config] = await db.select().from(configuracion).limit(1);
   if (!config) return { ok: false, error: "sin_configuracion" };
   const noches = diasEntre(r.fechaLlegada, r.fechaSalida);
-  const tipo = TIPOS_DOCUMENTO[r.tipoDocumento as TipoDocumento] ?? r.tipoDocumento;
   const adicionales = adicionalesDe(r);
   const desde = config ? `, desde las ${horaCorta(config.horaCheckin)}` : "";
   const hasta = config ? `, hasta las ${horaCorta(config.horaCheckout)}` : "";
+  const totalPersonasDocs = 1 + r.acompanantes.length;
+  const esUnicoDocumento = totalPersonasDocs === 1 && indice === 0;
+  const listaPersonas = [
+    `1. Titular: ${r.nombre} · ${tipoDe(r.tipoDocumento)} ${r.documento}`,
+    ...r.acompanantes.map(
+      (a, idx) =>
+        `${idx + 2}. ${ETIQUETA_CATEGORIA[a.categoria]}: ${a.nombre} · ${tipoDe(a.tipoDocumento)} ${a.documento}`,
+    ),
+  ];
+
   try {
     await enviarCorreo({
       para: admin,
-      asunto: `Documento de la reserva ${r.codigo}`,
+      asunto: esUnicoDocumento
+        ? `Documento de la reserva ${r.codigo}`
+        : `Documento (${indice + 1}/${totalPersonasDocs}) de la reserva ${r.codigo} · ${persona.nombre}`,
       texto: [
-        `El titular de la reserva ${r.codigo} envió su documento de identidad. Va adjunto.`,
+        esUnicoDocumento
+          ? `El titular de la reserva ${r.codigo} envió su documento de identidad. Va adjunto.`
+          : `Se envió el documento de identidad de ${persona.rol} para la reserva ${r.codigo} (${indice + 1} de ${totalPersonasDocs}). Va adjunto.`,
+        "",
+        `Persona del documento adjunto: ${persona.nombre} (${persona.rol})`,
+        `Documento registrado: ${tipoDe(persona.tipo)} ${persona.documento}`,
         "",
         `Titular: ${r.nombre}`,
-        `Documento registrado: ${tipo} ${r.documento}`,
         `Llegada (check-in): ${fechaLarga(r.fechaLlegada)}${desde}`,
         `Salida (check-out): ${fechaLarga(r.fechaSalida)}${hasta} (${noches} ${noches === 1 ? "noche" : "noches"})`,
         `Huéspedes: ${textoPersonas(r.huespedes, adicionales)}`,
         ...(totalAdicionales(adicionales) > 0
           ? [`Adicionales: ${detalleAdicionales(adicionales).join(", ")}`]
           : []),
+        ...(r.acompanantes.length > 0 ? ["", "Personas registradas:", ...listaPersonas] : []),
         ...(r.mascotas > 0 ? [`Mascotas: ${r.mascotas}`] : []),
         ...(r.autorizaDatosSensibles
           ? [`Alergias o restricciones alimentarias: ${r.alergias ?? "ninguna indicada"}`]
@@ -870,11 +1135,18 @@ export async function recibirDocumentoReserva(
           ? [`Contacto de emergencia: ${r.contactoEmergencia} · ${r.telefonoEmergencia ?? ""}`]
           : []),
         "",
-        "Al hacer el check-in, compara este documento con el original para confirmar que es la misma persona que reservó.",
+        "Al hacer el check-in, compara este documento con el original para confirmar que coincide con la persona registrada.",
         "",
         "Este correo tiene datos personales: no lo reenvíes y bórralo cuando ya no lo necesites.",
       ].join("\n"),
-      adjuntos: [{ nombre: `${r.codigo}-documento.${extension}`, contenido: bytes }],
+      adjuntos: [
+        {
+          nombre: esUnicoDocumento
+            ? `${r.codigo}-documento.${extension}`
+            : `${r.codigo}-persona-${indice + 1}.${extension}`,
+          contenido: bytes,
+        },
+      ],
     });
   } catch (error) {
     console.error(
@@ -884,9 +1156,25 @@ export async function recibirDocumentoReserva(
     return { ok: false, error: "error_correo" };
   }
 
-  await db
-    .update(reservas)
-    .set({ documentoRecibidoEn: sql`now()` })
-    .where(and(eq(reservas.id, r.id), isNull(reservas.documentoRecibidoEn)));
+  if (indice === 0) {
+    await db
+      .update(reservas)
+      .set({ documentoRecibidoEn: sql`now()` })
+      .where(and(eq(reservas.id, r.id), isNull(reservas.documentoRecibidoEn)));
+  } else {
+    const ahoraIso = new Date().toISOString();
+    await db.transaction(async (tx) => {
+      const [actual] = await tx
+        .select({ acompanantes: reservas.acompanantes })
+        .from(reservas)
+        .where(eq(reservas.id, r.id))
+        .for("update");
+      if (!actual) return;
+      const actualizados = actual.acompanantes.map((a, idx) =>
+        idx === indice - 1 && !a.documentoRecibidoEn ? { ...a, documentoRecibidoEn: ahoraIso } : a,
+      );
+      await tx.update(reservas).set({ acompanantes: actualizados }).where(eq(reservas.id, r.id));
+    });
+  }
   return { ok: true };
 }

@@ -60,7 +60,7 @@ export type Noche = {
   bloqueada: boolean;
 };
 
-/** Acompañantes por encima de maxHuespedes, por edad. */
+/** Acompañantes adicionales al grupo incluido, clasificados por edad. */
 export type Adicionales = { adultos: number; ninos: number; menores: number };
 
 export const SIN_ADICIONALES: Adicionales = { adultos: 0, ninos: 0, menores: 0 };
@@ -69,16 +69,15 @@ export function totalAdicionales(a: Adicionales) {
   return a.adultos + a.ninos + a.menores;
 }
 
-/** "6 personas" o "10 personas (6 + 4 adicionales)". */
-export function textoPersonas(
-  huespedes: number,
-  adicionales: Adicionales = SIN_ADICIONALES,
-) {
+/** "2 personas" o "6 personas (2 incluidas + 4 adicionales)". */
+export function textoPersonas(huespedes: number, adicionales: Adicionales = SIN_ADICIONALES) {
   const extra = totalAdicionales(adicionales);
   const total = huespedes + extra;
   const base = `${total} ${total === 1 ? "persona" : "personas"}`;
   if (extra === 0) return base;
-  return `${base} (${huespedes} + ${extra} ${extra === 1 ? "adicional" : "adicionales"})`;
+  return `${base} (${huespedes} incluida${huespedes === 1 ? "" : "s"} + ${extra} ${
+    extra === 1 ? "adicional" : "adicionales"
+  })`;
 }
 
 /** Una línea por tipo de adicional, ej. ["2 adultos", "1 niño de 4 a 11 años"]. */
@@ -95,7 +94,7 @@ export type Estadia = {
   salida: string;
   /** Grupo base, de 1 a maxHuespedes. */
   huespedes: number;
-  /** Solo con el grupo base completo (huespedes = maxHuespedes). */
+  /** Acompañantes adicionales al grupo base, clasificados por edad. */
   adicionales?: Adicionales;
   /** No cuentan como huéspedes; se cobran por mascota y por noche. */
   mascotas?: number;
@@ -184,15 +183,15 @@ export type MotivoCodigoInvalido = "inexistente" | "vencido" | "agotado" | "fech
 export type ErrorCotizacion = {
   ok: false;
   error:
-  | "fechas_invalidas"
-  | "huespedes_invalidos"
-  | "adicionales_invalidos"
-  | "mascotas_invalidas"
-  | "minimo_noches"
-  | "no_disponible"
-  | "codigo_invalido"
-  | "cabalgata_invalida"
-  | "cabalgata_sin_cupo";
+    | "fechas_invalidas"
+    | "huespedes_invalidos"
+    | "adicionales_invalidos"
+    | "mascotas_invalidas"
+    | "minimo_noches"
+    | "no_disponible"
+    | "codigo_invalido"
+    | "cabalgata_invalida"
+    | "cabalgata_sin_cupo";
   minimo?: number;
   fecha?: string;
   motivo?: MotivoCodigoInvalido;
@@ -207,7 +206,16 @@ export type DiaCalendario = {
   estado: EstadoDia;
   festivo: boolean;
   mejorPrecio: boolean;
+  /** Estadía mínima si esta noche forma parte de la reserva. */
+  minimoNoches: number;
 };
+
+/** Noches que no se reservan solas: hay que sumar la anterior o la siguiente. */
+const MM_DD_MINIMO_DOS = new Set(["01-01", "12-24", "12-31"]);
+
+export function esNocheConMinimoDos(fecha: string) {
+  return MM_DD_MINIMO_DOS.has(fecha.slice(5));
+}
 
 /** Estadía máxima aceptada en una reserva en línea. */
 export const MAXIMO_NOCHES = 30;
@@ -283,6 +291,22 @@ export function clasificarNoche(fecha: string, datos: DatosTarifas): Noche {
   return { fecha, tipo, precio, precioPersonaExtra, bloqueada: ajuste?.bloqueada ?? false };
 }
 
+/**
+ * Mínimo de noches que impone una fecha: 24 dic, 31 dic y 1 ene (2 noches);
+ * puentes y temporadas (salvo fin de año, donde el mínimo va por esas noches).
+ */
+export function minimoNochesDe(fecha: string, datos: DatosTarifas, tipo?: TipoNoche): number {
+  const nocheTipo = tipo ?? clasificarNoche(fecha, datos).tipo;
+  let minimo = esNocheConMinimoDos(fecha) ? 2 : 1;
+  if (nocheTipo === "puente") minimo = Math.max(minimo, datos.config.minimoNochesPuente);
+  const temporada = datos.temporadas.find((t) => t.fechaInicio <= fecha && fecha <= t.fechaFin);
+  // Fin de año permite 1 noche salvo 24, 31 y 1 ene; otras temporadas sí imponen su mínimo.
+  if (temporada && !temporada.nombre.startsWith("Fin de año")) {
+    minimo = Math.max(minimo, temporada.minimoNoches);
+  }
+  return minimo;
+}
+
 // ---------------------------------------------------------------------------
 // Cotización de una estadía
 // ---------------------------------------------------------------------------
@@ -308,8 +332,7 @@ export function cotizar(
   const adicionalesTotal = totalAdicionales(adicionales);
   if (
     cantidades.some((c) => !Number.isInteger(c) || c < 0) ||
-    adicionalesTotal > config.maxAdicionales ||
-    (adicionalesTotal > 0 && huespedes <= config.huespedesIncluidos)
+    adicionalesTotal > config.maxAdicionales
   ) {
     return { ok: false, error: "adicionales_invalidos" };
   }
@@ -323,11 +346,7 @@ export function cotizar(
     if (noche.bloqueada || datos.nochesOcupadas.has(noche.fecha)) {
       return { ok: false, error: "no_disponible", fecha: noche.fecha };
     }
-    if (noche.tipo === "puente") minimo = Math.max(minimo, config.minimoNochesPuente);
-    const temporada = datos.temporadas.find(
-      (t) => t.fechaInicio <= noche.fecha && noche.fecha <= t.fechaFin,
-    );
-    if (temporada) minimo = Math.max(minimo, temporada.minimoNoches);
+    minimo = Math.max(minimo, minimoNochesDe(noche.fecha, datos, noche.tipo));
     noches.push(noche);
   }
 
@@ -362,7 +381,7 @@ export function cotizar(
     descuento: null,
     cabalgata: null,
     valorInicial: subtotal,
-    // Noches con el grupo base (huespedesIncluidos), sin extras: lo que se ve en el paso 1. 
+    // Noches con el grupo base (huespedesIncluidos), sin extras: lo que se ve en el paso 1.
     total: baseDescuento + extraMascotas,
     moneda: "COP",
   };
@@ -545,6 +564,7 @@ export function calendarioMes(mes: string, datos: DatosTarifas, hoy: string): Di
       estado,
       festivo: datos.festivos.has(fecha),
       mejorPrecio: false,
+      minimoNoches: minimoNochesDe(fecha, datos, noche.tipo),
     };
   });
 
@@ -646,12 +666,13 @@ export function calcularTemporadasAltas(anio: number): Temporada[] {
       fechaFin: `${anio}-07-15`,
       ...base,
     },
-    // Incluye la Feria de Manizales (primera quincena de enero).
+    // Incluye la Feria de Manizales. 1 noche, salvo 24 dic, 31 dic y 1 ene.
     {
       nombre: `Fin de año ${anio}`,
       fechaInicio: `${anio}-12-15`,
       fechaFin: `${anio + 1}-01-15`,
       ...base,
+      minimoNoches: 1,
     },
   ];
 }

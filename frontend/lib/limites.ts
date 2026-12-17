@@ -13,7 +13,8 @@ const LIMITES = {
   vincular: [10, 900],
   /** Iniciar o capturar un pago (PayPal o Bold). */
   pago: [20, 600],
-  documento: [5, 3600],
+  /** Hasta 10 personas por reserva (titular + 9 acompañantes) más posibles reintentos. */
+  documento: [30, 3600],
 } as const;
 
 /** IP del visitante: Netlify la pone en x-nf-client-connection-ip; en local, x-forwarded-for. */

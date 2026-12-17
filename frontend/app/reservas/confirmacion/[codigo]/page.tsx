@@ -112,7 +112,7 @@ export default async function ConfirmacionReserva({
             </Tarjeta>
 
             {confirmada && (
-              <SubirDocumento codigo={reserva.codigo} recibido={reserva.documentoRecibido} />
+              <SubirDocumento codigo={reserva.codigo} documentos={reserva.documentos} />
             )}
 
             {/* Resumen */}

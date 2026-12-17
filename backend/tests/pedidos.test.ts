@@ -116,6 +116,10 @@ describe.skipIf(!url)("pedidos en BD de pruebas", () => {
         contactoEmergencia: "Contacto Prueba",
         telefonoEmergencia: "3110000000",
         aceptaTerminos: true,
+        acompanantes: [
+          { categoria: "adulto", nombre: "Acompañante Dos", tipoDocumento: "CC", documento: "654321" },
+          { categoria: "adulto", nombre: "Acompañante Tres", tipoDocumento: "CC", documento: "654322" },
+        ],
       },
     });
     if (!r.ok) throw new Error(`No se creó la reserva: ${r.error}`);

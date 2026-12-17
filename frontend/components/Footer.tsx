@@ -46,6 +46,16 @@ export function Footer() {
               </a>
             </li>
             <li>
+              <a href={sitio.facebook} className={enlace} target="_blank" rel="noopener noreferrer">
+                Facebook
+              </a>
+            </li>
+            <li>
+              <a href={sitio.tiktok} className={enlace} target="_blank" rel="noopener noreferrer">
+                TikTok
+              </a>
+            </li>
+            <li>
               <a href={`mailto:${sitio.correo}`} className={enlace}>
                 {sitio.correo}
               </a>

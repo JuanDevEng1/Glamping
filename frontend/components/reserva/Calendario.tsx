@@ -3,7 +3,12 @@
 // Calendario de precios por noche (wireframe 1). Precios y disponibilidad vienen de
 // /api/calendario: aquí no se calcula ningún precio. 1 mes en móvil, 2 en desktop.
 import { useEffect, useRef, useState } from "react";
-import { diaSemana, sumarDias, type DiaCalendario } from "@lauburu/backend/precios";
+import {
+  diaSemana,
+  esNocheConMinimoDos,
+  sumarDias,
+  type DiaCalendario,
+} from "@lauburu/backend/precios";
 import { IconoTDesign } from "@/components/IconoTDesign";
 import { useMoneda } from "@/components/Moneda";
 import { formatoFechaDia, formatoMes, formatoPrecio, formatoPrecioCorto } from "@/lib/formato";
@@ -41,6 +46,8 @@ export function Calendario({ hoy, llegada, salida, incluidos, trm, version, onCa
   const [enfocada, setEnfocada] = useState(llegada ?? hoy);
   const botones = useRef(new Map<string, HTMLButtonElement>());
   const debeEnfocar = useRef(false);
+  /** Tras el primer toque, el siguiente cierra el rango de noches; el tercero empieza de nuevo. */
+  const [esperandoFin, setEsperandoFin] = useState(Boolean(llegada && !salida));
 
   const visibles = [mesInicio, sumarMeses(mesInicio, 1)].filter((m) => m <= mesLimite);
 
@@ -82,19 +89,44 @@ export function Calendario({ hoy, llegada, salida, incluidos, trm, version, onCa
     return true;
   }
 
-  const esSalidaValida = (fecha: string) =>
-    !!llegada && !salida && fecha > llegada && rangoLibre(llegada, fecha);
+  function nochesLibres(a: string, b: string) {
+    const inicio = a < b ? a : b;
+    const ultima = a < b ? b : a;
+    return rangoLibre(inicio, sumarDias(ultima, 1));
+  }
+
+  const minimoDe = (fecha: string) =>
+    dias.get(fecha)?.minimoNoches ?? (esNocheConMinimoDos(fecha) ? 2 : 1);
+
+  /** Si una noche pide 2+ noches y ambas vecinas ya cargaron como no disponibles, no se puede reservar. */
+  function tieneVecinoDisponible(fecha: string) {
+    const anterior = dias.get(sumarDias(fecha, -1));
+    const siguiente = dias.get(sumarDias(fecha, 1));
+    if (!anterior || !siguiente) return true;
+    return anterior.estado === "disponible" || siguiente.estado === "disponible";
+  }
 
   function seleccionable(fecha: string) {
     const d = dias.get(fecha);
     if (!d || d.estado === "pasado" || d.estado === "llegada_no_permitida") return false;
-    return esSalidaValida(fecha) || d.estado === "disponible";
+    if (d.estado !== "disponible") return false;
+    return minimoDe(fecha) <= 1 || tieneVecinoDisponible(fecha);
   }
 
   function elegir(fecha: string) {
     if (!seleccionable(fecha)) return;
-    if (esSalidaValida(fecha)) onCambio(llegada, fecha);
-    else onCambio(fecha, undefined);
+
+    if (esperandoFin && llegada && fecha !== llegada && nochesLibres(llegada, fecha)) {
+      const inicio = fecha < llegada ? fecha : llegada;
+      const ultima = fecha < llegada ? llegada : fecha;
+      onCambio(inicio, sumarDias(ultima, 1));
+      setEsperandoFin(false);
+      return;
+    }
+
+    if (minimoDe(fecha) > 1) onCambio(fecha, undefined);
+    else onCambio(fecha, sumarDias(fecha, 1));
+    setEsperandoFin(true);
   }
 
   function mover(fecha: string, n: number) {
@@ -126,11 +158,17 @@ export function Calendario({ hoy, llegada, salida, incluidos, trm, version, onCa
     const fecha = formatoFechaDia(d.fecha);
     if (d.estado === "pasado") return `${fecha}, fecha pasada`;
     if (d.estado === "llegada_no_permitida") return `${fecha}, no disponible para llegada hoy`;
-    if (esSalidaValida(d.fecha) && d.estado !== "disponible")
-      return `${fecha}, disponible como salida`;
+    if (esperandoFin && llegada && d.fecha !== llegada && nochesLibres(llegada, d.fecha))
+      return `${fecha}, súmala a tu estadía`;
     if (d.estado === "ocupado") return `${fecha}, ocupado`;
     if (d.estado === "bloqueado") return `${fecha}, no disponible`;
-    const extras = [d.festivo && "festivo", d.mejorPrecio && "mejor precio"]
+    if (!seleccionable(d.fecha)) return `${fecha}, no disponible sin noche anterior o siguiente`;
+    const min = minimoDe(d.fecha);
+    const extras = [
+      d.festivo && "festivo",
+      d.mejorPrecio && "mejor precio",
+      min > 1 && `mínimo ${min} noches`,
+    ]
       .filter(Boolean)
       .join(", ");
     return `${fecha}, ${formatoPrecio(d.precio, moneda, trm)} por noche${extras ? `, ${extras}` : ""}`;
@@ -185,8 +223,9 @@ export function Calendario({ hoy, llegada, salida, incluidos, trm, version, onCa
               ))}
               {fechas.map((fecha) => {
                 const d = dias.get(fecha);
+                const ultimaNoche = salida ? sumarDias(salida, -1) : undefined;
                 const esLlegada = fecha === llegada;
-                const esSalida = fecha === salida;
+                const esUltima = fecha === ultimaNoche;
                 const enRango = !!llegada && !!salida && fecha > llegada && fecha < salida;
                 const activo = seleccionable(fecha);
                 const disponible = d?.estado === "disponible";
@@ -195,9 +234,9 @@ export function Calendario({ hoy, llegada, salida, incluidos, trm, version, onCa
                 let estilo = "border border-niebla bg-blanco text-cafe hover:border-verde";
                 if (!d || d.estado === "pasado" || d.estado === "llegada_no_permitida")
                   estilo = "text-cafe opacity-40";
-                else if (!disponible && !activo) estilo = "bg-niebla text-cafe opacity-60";
+                else if (!activo) estilo = "bg-niebla text-cafe opacity-60";
                 if (enRango) estilo = "bg-verde-tinte text-verde";
-                if (esLlegada || esSalida) estilo = "bg-verde text-crema";
+                if (esLlegada || esUltima) estilo = "bg-verde text-crema";
 
                 return (
                   <button
@@ -210,7 +249,7 @@ export function Calendario({ hoy, llegada, salida, incluidos, trm, version, onCa
                     role="gridcell"
                     tabIndex={fecha === enfocada ? 0 : -1}
                     aria-disabled={!activo}
-                    aria-selected={esLlegada || esSalida || enRango}
+                    aria-selected={esLlegada || esUltima || enRango}
                     aria-label={d ? descripcion(d) : formatoFechaDia(fecha)}
                     onClick={() => elegir(fecha)}
                     onFocus={() => setEnfocada(fecha)}
@@ -220,7 +259,7 @@ export function Calendario({ hoy, llegada, salida, incluidos, trm, version, onCa
                     <span className="font-medium leading-none">{Number(fecha.slice(8))}</span>
                     {d && disponible && (
                       <span
-                        className={`text-xs leading-none ${d.mejorPrecio && !esLlegada && !esSalida ? "font-bold text-verde" : ""}`}
+                        className={`text-xs leading-none ${d.mejorPrecio && !esLlegada && !esUltima ? "font-bold text-verde" : ""}`}
                       >
                         {formatoPrecioCorto(d.precio, moneda, trm)}
                       </span>
@@ -267,6 +306,24 @@ export function Calendario({ hoy, llegada, salida, incluidos, trm, version, onCa
       <div className="mt-6 grid gap-8 lg:grid-cols-2">
         {visibles.map((mes, i) => renderMes(mes, i === 1 ? "hidden lg:block" : ""))}
       </div>
+
+      {llegada && !salida && (() => {
+        const prevDia = dias.get(sumarDias(llegada, -1));
+        const nextDia = dias.get(sumarDias(llegada, 1));
+        const sinAtras = !!prevDia && prevDia.estado !== "disponible";
+        const sinAdelante = !!nextDia && nextDia.estado !== "disponible";
+        const texto =
+          sinAtras && !sinAdelante
+            ? "Esa noche no se reserva sola. Toca la noche siguiente."
+            : !sinAtras && sinAdelante
+              ? "Esa noche no se reserva sola. Toca la noche anterior."
+              : "Esa noche no se reserva sola. Toca la noche anterior o la siguiente.";
+        return (
+          <p role="status" className="mt-4 text-small text-terracota-oscuro">
+            {texto}
+          </p>
+        );
+      })()}
 
       <ul
         className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-small"

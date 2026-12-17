@@ -70,5 +70,7 @@ export async function iniciarBoldReserva(codigo: string) {
 
 export async function subirDocumento(codigo: string, datos: FormData) {
   if (!(await dentroDelLimite("documento", "documento"))) return DEMASIADAS_PETICIONES;
-  return recibirDocumentoReserva(codigo, datos.get("documento"));
+  const indiceCrudo = datos.get("indice");
+  const indice = indiceCrudo === null ? 0 : Number(indiceCrudo);
+  return recibirDocumentoReserva(codigo, datos.get("documento"), indice);
 }

@@ -8,6 +8,8 @@ export const sitio = {
   correo: "lauburuglamping@gmail.com",
   descriptiva: "GLAMPING · MANIZALES",
   instagram: "https://www.instagram.com/lauburuglamping/",
+  facebook: "https://www.facebook.com/profile.php?id=61597095065933",
+  tiktok: "https://www.tiktok.com/@lauburuglamping?is_from_webapp=1&sender_device=pc",
   direccion: "Vereda Cuchilla del Salado, Manizales, Caldas",
 } as const;
 

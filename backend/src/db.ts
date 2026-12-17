@@ -36,8 +36,9 @@ export const configuracion = pgTable(
     precioTemporada: integer().notNull().default(560_000),
     /** Fecha especial: noches marcadas como `especial` en `ajustes_fecha` sin precio propio. */
     precioFechaEspecial: integer().notNull().default(650_000),
+    /** Precio base por acompañante adicional a los incluidos, por noche. */
     precioPersonaExtra: integer().notNull(),
-    /** Acompañantes por encima de maxHuespedes. Los menores de 4 años no pagan pero cuentan. */
+    /** Máximo de acompañantes sobre el grupo incluido. Los menores cuentan, aunque no pagan. */
     maxAdicionales: integer().notNull().default(4),
     /** Por noche, con desayuno. */
     precioAdicionalAdulto: integer().notNull().default(90_000),
@@ -147,6 +148,18 @@ export const ESTADOS_RESERVA = ["pendiente", "confirmada", "cancelada", "expirad
 /** web = reserva pagada en el sitio; el resto las crea el admin sin pago. */
 export const ORIGENES_RESERVA = ["web", "cortesia", "rifa", "mantenimiento"] as const;
 
+export type CategoriaAcompanante = "adulto" | "nino" | "menor";
+
+/** Datos de cada acompañante de la reserva (todos excepto el titular). */
+export type AcompananteReserva = {
+  categoria: CategoriaAcompanante;
+  nombre: string;
+  tipoDocumento: string;
+  documento: string;
+  /** Fecha ISO en que se envió su documento al admin; null si falta. */
+  documentoRecibidoEn: string | null;
+};
+
 /**
  * Reservas. La restricción anti doble reserva (EXCLUDE sobre daterange) está en la
  * migración personalizada 0002: Drizzle no la expresa en el esquema. No eliminarla.
@@ -158,7 +171,7 @@ export const reservas = pgTable(
     codigo: text().notNull().unique(),
     fechaLlegada: date({ mode: "string" }).notNull(),
     fechaSalida: date({ mode: "string" }).notNull(),
-    /** Grupo base (1 a 6). Los acompañantes por encima de 6 van en las columnas *Adicionales. */
+    /** Grupo base (1 a 6); los acompañantes adicionales clasificados van en las columnas siguientes. */
     huespedes: integer().notNull(),
     adultosAdicionales: integer().notNull().default(0),
     /** De 4 a 11 años. */
@@ -186,6 +199,8 @@ export const reservas = pgTable(
     cabalgataPersonas: integer().notNull().default(0),
     cabalgataCop: integer().notNull().default(0),
     desglose: jsonb().$type<Noche[]>().notNull(),
+    /** Documentos y nombres de los acompañantes (personas 2..N). El titular va en las columnas principales. */
+    acompanantes: jsonb().$type<AcompananteReserva[]>().notNull().default([]),
     nombre: text().notNull(),
     correo: text().notNull(),
     telefono: text().notNull(),
@@ -202,7 +217,7 @@ export const reservas = pgTable(
     telefonoEmergencia: text(),
     pasarela: text(),
     expiraEn: timestamp({ withTimezone: true }).notNull(),
-    terminosVersion: text().notNull(), 
+    terminosVersion: text().notNull(),
     /** Cuándo se envió al admin el documento del titular. El archivo no se guarda. */
     documentoRecibidoEn: timestamp({ withTimezone: true }),
     creadaEn: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -333,7 +348,7 @@ export const pedidos = pgTable(
     telefono: text().notNull(),
     comentarios: text(),
     expiraEn: timestamp({ withTimezone: true }).notNull(),
-    terminosVersion: text().notNull(), 
+    terminosVersion: text().notNull(),
     creadoEn: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

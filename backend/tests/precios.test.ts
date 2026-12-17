@@ -75,7 +75,13 @@ const estadia = (llegada: string, salida: string, huespedes = 2) => ({
 describe("textoPersonas", () => {
   it("suma los acompañantes al total y los muestra en el desglose", () => {
     expect(textoPersonas(2, { adultos: 1, ninos: 1, menores: 1 })).toBe(
-      "5 personas (2 + 3 adicionales)",
+      "5 personas (2 incluidas + 3 adicionales)",
+    );
+  });
+
+  it("muestra seis personas como dos incluidas y cuatro adicionales", () => {
+    expect(textoPersonas(2, { adultos: 4, ninos: 0, menores: 0 })).toBe(
+      "6 personas (2 incluidas + 4 adicionales)",
     );
   });
 });
@@ -226,12 +232,58 @@ describe("cotizar", () => {
     expect(r.noches.map((n) => n.tipo)).toEqual(["puente", "alta"]);
   });
 
-  it("mínimo de noches en temporada", () => {
-    expect(cotizar(estadia("2026-12-15", "2026-12-16"), datos(), HOY)).toMatchObject({
+  it("mínimo de noches en temporada (no aplica a fin de año)", () => {
+    const d = datos({
+      temporadas: [
+        {
+          nombre: "Mitad de año",
+          fechaInicio: "2027-06-15",
+          fechaFin: "2027-07-15",
+          precioNoche: null,
+          precioPersonaExtra: null,
+          minimoNoches: 2,
+        },
+      ],
+    });
+    expect(cotizar(estadia("2027-06-20", "2027-06-21"), d, HOY)).toMatchObject({
       ok: false,
       error: "minimo_noches",
       minimo: 2,
     });
+    expect(cotizar(estadia("2027-06-20", "2027-06-22"), d, HOY)).toMatchObject({ ok: true });
+  });
+
+  it("24 dic, 31 dic y 1 ene no se reservan solas; el resto de fin de año sí", () => {
+    const d = datos();
+    expect(cotizar(estadia("2026-12-24", "2026-12-25"), d, HOY)).toMatchObject({
+      ok: false,
+      error: "minimo_noches",
+      minimo: 2,
+    });
+    expect(cotizar(estadia("2026-12-31", "2027-01-01"), d, HOY)).toMatchObject({
+      ok: false,
+      error: "minimo_noches",
+      minimo: 2,
+    });
+    expect(cotizar(estadia("2027-01-01", "2027-01-02"), d, HOY)).toMatchObject({
+      ok: false,
+      error: "minimo_noches",
+      minimo: 2,
+    });
+    expect(cotizar(estadia("2026-12-23", "2026-12-25"), d, HOY)).toMatchObject({ ok: true });
+    expect(cotizar(estadia("2026-12-24", "2026-12-26"), d, HOY)).toMatchObject({ ok: true });
+    expect(cotizar(estadia("2026-12-31", "2027-01-02"), d, HOY)).toMatchObject({ ok: true });
+    expect(cotizar(estadia("2026-12-30", "2027-01-01"), d, HOY)).toMatchObject({ ok: true });
+    expect(cotizar(estadia("2027-01-01", "2027-01-03"), d, HOY)).toMatchObject({ ok: true });
+    expect(cotizar(estadia("2027-01-03", "2027-01-04"), d, HOY)).toMatchObject({ ok: true });
+    // Incluso sin temporadas en BD, 24 dic, 31 dic y 1 ene exigen 2 noches y el 3 ene permite 1.
+    const sinTemp = datos({ temporadas: [] });
+    expect(cotizar(estadia("2027-01-01", "2027-01-02"), sinTemp, HOY)).toMatchObject({
+      ok: false,
+      error: "minimo_noches",
+      minimo: 2,
+    });
+    expect(cotizar(estadia("2027-01-03", "2027-01-04"), sinTemp, HOY)).toMatchObject({ ok: true });
   });
 
   it("mínimo de noches en puente", () => {
@@ -360,16 +412,26 @@ describe("acompañantes adicionales", () => {
     adicionales: { adultos, ninos, menores },
   });
 
-  it("6 personas + 1 adulto, 1 niño y 1 menor por 2 noches", () => {
-    const r = cotizar(con(1, 1, 1), datos(), HOY);
-    // 2 noches × 280 000 + 4 extra × 60 000 × 2 + (90 000 + 60 000) × 2; el menor no paga.
+  it("2 personas incluidas + 1 adulto, 1 niño y 1 menor por 2 noches", () => {
+    const r = cotizar(con(1, 1, 1, 2), datos(), HOY);
+    // 2 noches × 280 000 + (90 000 + 60 000) × 2; el menor no paga.
     expect(r).toMatchObject({
       ok: true,
       subtotal: 560_000,
-      extraPersonas: 480_000,
+      extraPersonas: 0,
       extraAdicionales: 300_000,
-      total: 1_340_000,
+      total: 860_000,
       adicionales: { adultos: 1, ninos: 1, menores: 1 },
+    });
+  });
+
+  it("cobra cuatro adultos adicionales una sola vez sobre las dos personas incluidas", () => {
+    const r = cotizar(con(4, 0, 0, 2), datos(), HOY);
+    expect(r).toMatchObject({
+      ok: true,
+      extraPersonas: 0,
+      extraAdicionales: 720_000,
+      total: 1_280_000,
     });
   });
 
@@ -390,11 +452,12 @@ describe("acompañantes adicionales", () => {
     });
   });
 
-  it("permite acompañantes al superar los huéspedes incluidos", () => {
+  it("permite clasificar adicionales sobre el grupo base incluido", () => {
     expect(cotizar(con(0, 1, 0, 3), datos(), HOY)).toMatchObject({ ok: true });
-    expect(cotizar(con(0, 1, 0, 2), datos(), HOY)).toEqual({
-      ok: false,
-      error: "adicionales_invalidos",
+    expect(cotizar(con(0, 1, 0, 2), datos(), HOY)).toMatchObject({
+      ok: true,
+      extraPersonas: 0,
+      extraAdicionales: 120_000,
     });
   });
 
@@ -451,6 +514,16 @@ describe("calendarioMes", () => {
 
   it("febrero de 2028 (bisiesto) tiene 29 días", () => {
     expect(calendarioMes("2028-02", datos(), HOY)).toHaveLength(29);
+  });
+
+  it("24 dic, 31 dic y 1 ene piden 2 noches; el 3 de enero, 1", () => {
+    const d = datos({ temporadas: calcularTemporadasAltas(2026) });
+    const dic = calendarioMes("2026-12", d, HOY);
+    const ene = calendarioMes("2027-01", d, HOY);
+    expect(dic.find((x) => x.fecha === "2026-12-24")).toMatchObject({ minimoNoches: 2 });
+    expect(dic.find((x) => x.fecha === "2026-12-31")).toMatchObject({ minimoNoches: 2 });
+    expect(ene.find((x) => x.fecha === "2027-01-01")).toMatchObject({ minimoNoches: 2 });
+    expect(ene.find((x) => x.fecha === "2027-01-03")).toMatchObject({ minimoNoches: 1 });
   });
 });
 

@@ -6,7 +6,7 @@ Documento vivo del alcance, las reglas de negocio y las fases del producto. Desc
 
 Desarrollar el sitio de reservas de Lauburu Glamping, un alojamiento privado en la Vereda Cuchilla del Salado, Manizales, para un grupo de hasta seis huéspedes en la capacidad base. El sitio presenta el alojamiento y permite consultar disponibilidad, cotizar y reservar; la estadía puede incluir mascotas, acompañantes adicionales y cabalgata según las reglas vigentes.
 
-La aplicación no tiene panel web de administración. Las tareas administrativas se ejecutan mediante comandos del backend. Los documentos de identidad del titular se reciben después del pago y se envían al correo administrativo; el archivo no se conserva en el servidor.
+La aplicación no tiene panel web de administración. Las tareas administrativas se ejecutan mediante comandos del backend. Después del pago, la persona titular debe enviar antes de la llegada una foto o PDF del documento de identidad de cada huésped registrado. Los archivos se remiten al correo administrativo y no se conservan en el servidor; en la reserva solo se registra si cada documento fue recibido.
 
 ## 2. Stack y arquitectura
 
@@ -44,7 +44,7 @@ No añadir tablas ni duplicar información hasta comprobar que el modelo existen
 8. **Montos y divisas:** COP se representa como entero. PayPal cobra en USD usando la TRM guardada para ese pago.
 9. **Entradas:** validar en servidor con Zod. No registrar datos personales completos ni datos de tarjetas.
 10. **Secretos:** solo en variables de entorno; nunca en código, logs ni componentes de cliente.
-11. **Correo y archivos:** los correos al huésped y al administrador se envían después del commit. El documento del huésped no se almacena en el servidor.
+11. **Correo y archivos:** los correos al huésped y al administrador se envían después del commit. Se requiere un archivo de identidad por cada persona de la reserva antes de la llegada; se envía al correo administrativo y no se almacena en el servidor.
 
 ## 5. Estado visible en el repositorio
 
@@ -85,7 +85,7 @@ Hay contenido marcado con `TODO(cliente)` en la interfaz, como confirmar inclusi
 - Probar Bold y PayPal en sus ambientes de prueba y luego con el procedimiento aprobado para producción.
 - Verificar firmas, eventos repetidos, monto, moneda, rechazo, reembolso y reintentos de webhook.
 - Confirmar que la reserva solo cambia a confirmada después del webhook y que los correos se envían después del commit.
-- Probar el envío del documento del titular sin almacenamiento persistente del archivo.
+- Probar la carga obligatoria de documentos de todos los huéspedes (adultos y menores), los envíos parciales y sus reintentos, sin almacenamiento persistente de los archivos.
 
 ### Fase 4 · Operación y salida a producción
 
@@ -100,6 +100,7 @@ Hay contenido marcado con `TODO(cliente)` en la interfaz, como confirmar inclusi
 - No se pueden confirmar reservas con noches superpuestas ni superar la capacidad de cabalgata.
 - Un retorno del navegador no confirma un pago; solo un webhook verificado puede hacerlo.
 - Los eventos repetidos no duplican confirmaciones ni correos.
+- Cada huésped registrado debe tener un documento válido según su categoría y debe enviar su archivo antes de la llegada; los estados de recepción no exponen números de documento en la página pública.
 - La interfaz funciona en móvil y escritorio, cumple las reglas de `REGLAS_WEB.md` y no publica contenido pendiente de aprobación.
 - Los comandos de lint, pruebas y build pasan; las pruebas que requieren PostgreSQL se ejecutan contra una base exclusiva de pruebas, nunca contra producción.
 

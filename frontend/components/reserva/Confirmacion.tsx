@@ -91,8 +91,8 @@ export function SubirDocumento({
           {total === 1 ? "Recibimos tu documento" : `Recibimos los ${total} documentos`}
         </h2>
         <p className="mt-2 max-w-[65ch]">
-          ¡Gracias! Cuando lleguen, tengan a mano los documentos originales: los revisaremos un
-          momento para confirmar que coinciden con las personas registradas. ¡Te esperamos!
+          ¡Gracias! Ya recibimos los documentos de todas las personas. Cuando llegues, lleva los
+          originales para confirmar que coinciden con quienes están registrados. ¡Te esperamos!
         </p>
       </Tarjeta>
     );
@@ -165,8 +165,8 @@ export function SubirDocumento({
       </h2>
       <p className="mt-2 max-w-[65ch]">
         {total === 1
-          ? "Para tener todo listo antes de tu llegada, sube una foto o un PDF del documento que registraste al reservar."
-          : `Es obligatorio subir la foto o PDF del documento de las ${total} personas registradas (${recibidosCount} de ${total} recibidos).`}
+          ? "Es obligatorio subir una foto o un PDF del documento que registraste al reservar antes de tu llegada."
+          : `Es obligatorio subir una foto o un PDF del documento de cada una de las ${total} personas registradas antes de tu llegada (${recibidosCount} de ${total} recibidos).`}
       </p>
 
       <form onSubmit={enviar} noValidate className="mt-4 flex flex-col gap-4">
@@ -234,8 +234,9 @@ export function SubirDocumento({
           className="shrink-0 text-verde"
         />
         <span>
-          Cuando lleguen a Lauburu pediremos los documentos originales de todas las personas para
-          confirmar que coinciden con el registro. Es un momento y nos ayuda a cuidar tu estadía.
+          Presenta los documentos originales de todas las personas al llegar para confirmar que
+          coinciden con el registro. Los archivos que envías se remiten al equipo de Lauburu y no se
+          guardan en el servidor.
         </span>
       </p>
     </Tarjeta>

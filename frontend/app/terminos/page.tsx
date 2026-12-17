@@ -55,6 +55,18 @@ const secciones: SeccionTerminos[] = [
     ],
   },
   {
+    id: "registro-huespedes",
+    titulo: "Registro de las personas hospedadas",
+    bloques: [
+      {
+        parrafos: [
+          "Después de confirmar el pago, es obligatorio que la persona titular suba, antes de la llegada, una foto o un PDF del documento de identidad de cada huésped incluido en la reserva. El documento debe corresponder al tipo registrado para esa persona.",
+          "Todas las personas deben presentar sus documentos originales al hacer el check-in. Para las personas menores de edad también aplican las reglas de acompañamiento y los documentos indicados en la sección de protección de niñas, niños y adolescentes.",
+        ],
+      },
+    ],
+  },
+  {
     id: "seguridad",
     titulo: "Seguridad y reglas de las instalaciones",
     bloques: [

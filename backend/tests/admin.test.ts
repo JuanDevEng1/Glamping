@@ -76,6 +76,9 @@ describe.skipIf(!url)("admin en BD de pruebas", () => {
         contactoEmergencia: "Contacto Prueba",
         telefonoEmergencia: "3110000000",
         aceptaTerminos: true,
+        acompanantes: [
+          { categoria: "adulto", nombre: "Acompañante Uno", tipoDocumento: "CC", documento: "654321" },
+        ],
       },
     });
     if (web.ok) codigos.push(web.codigo);
@@ -103,6 +106,9 @@ describe.skipIf(!url)("admin en BD de pruebas", () => {
         contactoEmergencia: "Contacto Prueba",
         telefonoEmergencia: "3110000000",
         aceptaTerminos: true,
+        acompanantes: [
+          { categoria: "adulto", nombre: "Acompañante Uno", tipoDocumento: "CC", documento: "654321" },
+        ],
       },
     });
     if (!web.ok) throw new Error(`No se creó la reserva web: ${web.error}`);

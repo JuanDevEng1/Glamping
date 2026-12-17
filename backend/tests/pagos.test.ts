@@ -134,6 +134,14 @@ describe.skipIf(!url)("pagos con PayPal en BD de pruebas", () => {
         contactoEmergencia: "Contacto Prueba",
         telefonoEmergencia: "3110000000",
         aceptaTerminos: true,
+        acompanantes: [
+          {
+            categoria: "adulto",
+            nombre: "Acompañante Pagos",
+            tipoDocumento: "CC",
+            documento: "654321",
+          },
+        ],
       },
     });
     if (!r.ok) throw new Error(`no se creó la reserva: ${r.error}`);
@@ -164,6 +172,30 @@ describe.skipIf(!url)("pagos con PayPal en BD de pruebas", () => {
         supplementary_data: { related_ids: { order_id: idOrden } },
       },
     });
+  }
+
+  function interceptarCorreo() {
+    const fetchOriginal = globalThis.fetch;
+    type EntradaFetch = Parameters<typeof fetch>[0];
+    const enviar = vi.fn(async (_input: EntradaFetch, _init?: RequestInit) =>
+      Response.json({ id: "correo-prueba" }),
+    );
+    vi.stubEnv("RESEND_API_KEY", "re_prueba");
+    vi.stubEnv("CORREO_REMITENTE", "Lauburu <onboarding@resend.dev>");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: EntradaFetch, init?: RequestInit) => {
+        if (String(input) === "https://api.resend.com/emails") return enviar(input, init);
+        return fetchOriginal(input, init);
+      }),
+    );
+    return {
+      enviar,
+      restaurar() {
+        vi.stubGlobal("fetch", fetchOriginal);
+        vi.unstubAllEnvs();
+      },
+    };
   }
 
   it("crea la orden con el total de la BD convertido a USD y guarda la TRM", async () => {
@@ -229,6 +261,44 @@ describe.skipIf(!url)("pagos con PayPal en BD de pruebas", () => {
       .from(eventosPasarela)
       .where(eq(eventosPasarela.idEvento, JSON.parse(cuerpo).id));
     expect(filas).toHaveLength(1);
+  });
+
+  it("envía al huésped el recordatorio del depósito tras confirmación de Bold y PayPal", async () => {
+    const correo = interceptarCorreo();
+    try {
+      const { iniciarPagoPaypal, procesarWebhookBold, procesarWebhookPaypal } =
+        await import("../src/pagos");
+
+      const reservaPaypal = await nuevaReserva(630);
+      const inicio = await iniciarPagoPaypal({ tipo: "reserva", codigo: reservaPaypal.codigo });
+      if (!inicio.ok) throw new Error(inicio.error);
+      const pago = await pagoDe(inicio.idOrden);
+      const cuerpoPaypal = webhook(inicio.idOrden, (pago.montoMoneda / 100).toFixed(2));
+      expect(await procesarWebhookPaypal(new Headers(), cuerpoPaypal)).toBe(200);
+      expect(await procesarWebhookPaypal(new Headers(), cuerpoPaypal)).toBe(200);
+
+      const reservaBold = await nuevaReserva(640);
+      const venta = await ventaBold(reservaBold.codigo);
+      const eventoBold = await webhookBold({ referencia: venta.orderId, total: venta.monto });
+      expect(await procesarWebhookBold(eventoBold.cabeceras, eventoBold.cuerpo)).toBe(200);
+      expect(await procesarWebhookBold(eventoBold.cabeceras, eventoBold.cuerpo)).toBe(200);
+
+      expect(correo.enviar).toHaveBeenCalledTimes(2);
+      const cuerpos = correo.enviar.mock.calls.map(([, opciones]) =>
+        JSON.parse(String(opciones?.body)),
+      );
+      expect(cuerpos.map((cuerpo) => cuerpo.to)).toEqual([
+        ["pagos@example.com"],
+        ["pagos@example.com"],
+      ]);
+      for (const cuerpo of cuerpos) {
+        expect(cuerpo.text).toContain("$100.000 COP en efectivo");
+        expect(cuerpo.text).toContain("Mauricio Ocampo");
+        expect(cuerpo.text).toContain("3046768972");
+      }
+    } finally {
+      correo.restaurar();
+    }
   });
 
   it("firma inválida: 401 y nada cambia", async () => {
@@ -412,7 +482,11 @@ describe.skipIf(!url)("pagos con PayPal en BD de pruebas", () => {
     const venta = await ventaBold(reserva.codigo);
 
     // Firmado con otra llave: 401 y nada cambia.
-    const falsa = await webhookBold({ referencia: venta.orderId, total: totalCop, secreta: "otra" });
+    const falsa = await webhookBold({
+      referencia: venta.orderId,
+      total: totalCop,
+      secreta: "otra",
+    });
     expect(await procesarWebhookBold(falsa.cabeceras, falsa.cuerpo)).toBe(401);
     // Monto o moneda distintos: no confirma.
     const monto = await webhookBold({ referencia: venta.orderId, total: totalCop - 1 });

@@ -3,7 +3,10 @@ import { boldConfigurado } from "@lauburu/backend/bold";
 import { obtenerConfiguracion } from "@lauburu/backend/db";
 import { hoyEnBogota, trmParaCobro } from "@lauburu/backend/moneda";
 import { clientePaypal } from "@lauburu/backend/paypal";
-import { TIPOS_DOCUMENTO } from "@lauburu/backend/reservas";
+import {
+  TIPOS_DOCUMENTO_ADULTO,
+  TIPOS_DOCUMENTO_MENOR,
+} from "@lauburu/backend/reservas";
 import { FlujoReserva } from "@/components/reserva/FlujoReserva"; 
 
 export const metadata: Metadata = {
@@ -34,7 +37,8 @@ export default async function Reservas() {
         horaCheckout: config.horaCheckout,
         minutosHold: config.minutosHold,
       }}
-      tiposDocumento={TIPOS_DOCUMENTO}
+      tiposDocumentoAdulto={TIPOS_DOCUMENTO_ADULTO}
+      tiposDocumentoMenor={TIPOS_DOCUMENTO_MENOR}
       trm={trm}
       hoy={hoyEnBogota()}
       paypal={trm ? clientePaypal() : null}

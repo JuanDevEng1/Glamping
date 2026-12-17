@@ -179,6 +179,18 @@ const secciones: SeccionTerminos[] = [
     ],
   },
   {
+    id: "deposito-garantia",
+    titulo: "Depósito de garantía",
+    bloques: [
+      {
+        parrafos: [
+          "Además del pago de la reserva, al llegar debes entregar $100.000 COP en efectivo a Mauricio Ocampo, encargado del glamping (teléfono: 3046768972). Este depósito de garantía no está incluido en el total pagado en línea.",
+          "Al finalizar la estadía, se revisarán el alojamiento y el inventario. Si están en buenas condiciones, Mauricio te devolverá el depósito al salir. Si hay daños, faltantes o averías, se descontará el valor correspondiente y se devolverá el saldo restante.",
+        ],
+      },
+    ],
+  },
+  {
     id: "cancelaciones",
     titulo: "Cancelaciones, retracto y reprogramación",
     bloques: [
@@ -229,8 +241,8 @@ export default function Terminos() {
               Términos de hospedaje, seguridad y privacidad
             </h1>
             <p className="mt-4 max-w-[65ch] text-body">
-              Aquí encontrarás las condiciones de uso del alojamiento, las reglas de seguridad y
-              el tratamiento de tus datos personales.
+              Aquí encontrarás las condiciones de uso del alojamiento, las reglas de seguridad y el
+              tratamiento de tus datos personales.
             </p>
           </header>
 
@@ -262,10 +274,7 @@ export default function Terminos() {
                 className="scroll-mt-20"
               >
                 <Tarjeta>
-                  <h2
-                    id={`${seccion.id}-titulo`}
-                    className="font-serif text-h3 text-verde"
-                  >
+                  <h2 id={`${seccion.id}-titulo`} className="font-serif text-h3 text-verde">
                     {seccion.titulo}
                   </h2>
                   <div className="mt-4 space-y-5 text-small">
@@ -303,11 +312,10 @@ export default function Terminos() {
                 Datos pendientes de confirmación
               </h2>
               <p className="mt-3 max-w-[65ch] text-small">
-                El contrato recibido deja sin definir el depósito de garantía, los cargos por
-                personas adicionales y salida tardía, los horarios y el canal para solicitudes
-                sobre datos personales. También indica una vigencia de reprogramación de “3 a 6
-                meses”, sin precisar el plazo. Estos datos no se publican aquí; revisa el resumen
-                de tu reserva para conocer el valor y los horarios aplicables.
+                El contrato recibido deja sin definir los cargos por personas adicionales y salida
+                tardía, los horarios y el canal para solicitudes sobre datos personales. También
+                indica una vigencia de reprogramación de “3 a 6 meses”, sin precisar el plazo.
+                Revisa el resumen de tu reserva para conocer los horarios aplicables.
               </p>
               <p className="mt-3 max-w-[65ch] text-small">
                 La cláusula de pago del contrato propone un pago inicial del 50 % y un saldo

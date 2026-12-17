@@ -16,11 +16,14 @@ import {
   type MotivoCodigoInvalido,
   type TipoNoche,
 } from "@lauburu/backend/precios";
+import type { CategoriaAcompanante } from "@lauburu/backend/db";
 import type {
+  EntradaAcompanante,
   InfoCabalgata,
   ResultadoCotizacion,
   ResultadoCrear,
-  TipoDocumento,
+  TipoDocumentoAdulto,
+  TipoDocumentoMenor,
 } from "@lauburu/backend/reservas";
 import { useRouter } from "next/navigation";
 import {
@@ -107,6 +110,65 @@ const datosIniciales: Datos = {
   aceptaTerminos: false,
 };
 
+type SlotAcompanante = {
+  clave: string;
+  numero: number;
+  titulo: string;
+  categoriaFija: CategoriaAcompanante | null;
+};
+
+type DatosAcompanante = {
+  categoria: CategoriaAcompanante;
+  nombre: string;
+  tipoDocumento: string;
+  documento: string;
+};
+
+const acompananteVacio = (categoria: CategoriaAcompanante): DatosAcompanante => ({
+  categoria,
+  nombre: "",
+  tipoDocumento: "",
+  documento: "",
+});
+
+function slotsAcompanantes(huespedes: number, adicionales: Adicionales): SlotAcompanante[] {
+  const lista: SlotAcompanante[] = [];
+  let numero = 2;
+  for (let i = 0; i < huespedes - 1; i++) {
+    lista.push({
+      clave: `base-${i}`,
+      numero: numero++,
+      titulo: `Persona ${numero - 1}`,
+      categoriaFija: null,
+    });
+  }
+  for (let i = 0; i < adicionales.adultos; i++) {
+    lista.push({
+      clave: `adulto-${i}`,
+      numero: numero++,
+      titulo: `Persona ${numero - 1} · Adulto adicional`,
+      categoriaFija: "adulto",
+    });
+  }
+  for (let i = 0; i < adicionales.ninos; i++) {
+    lista.push({
+      clave: `nino-${i}`,
+      numero: numero++,
+      titulo: `Persona ${numero - 1} · Niño (4 a 11 años)`,
+      categoriaFija: "nino",
+    });
+  }
+  for (let i = 0; i < adicionales.menores; i++) {
+    lista.push({
+      clave: `menor-${i}`,
+      numero: numero++,
+      titulo: `Persona ${numero - 1} · Menor de 4 años`,
+      categoriaFija: "menor",
+    });
+  }
+  return lista;
+}
+
 type Errores = Record<string, string[] | undefined>;
 
 function mensajeCodigo(motivo?: MotivoCodigoInvalido) {
@@ -169,12 +231,13 @@ export function PasosReserva({ actual, onIr }: { actual: number; onIr?: (paso: n
           const paso = i + 1;
           const hecho = paso < actual;
           const activo = paso === actual;
-          const circulo = `inline-flex size-8 shrink-0 items-center justify-center rounded-full text-small font-medium ${activo
-            ? "bg-verde text-crema"
-            : hecho
-              ? "bg-verde-tinte text-verde"
-              : "border border-niebla text-cafe"
-            }`;
+          const circulo = `inline-flex size-8 shrink-0 items-center justify-center rounded-full text-small font-medium ${
+            activo
+              ? "bg-verde text-crema"
+              : hecho
+                ? "bg-verde-tinte text-verde"
+                : "border border-niebla text-cafe"
+          }`;
           const contenido = (
             <>
               <span className={circulo} aria-hidden>
@@ -196,7 +259,9 @@ export function PasosReserva({ actual, onIr }: { actual: number; onIr?: (paso: n
               transition={{ duration: 0.5 }}
               initial={{ opacity: 0, x: 20 }}
               whileInView={{ opacity: 1, x: 0 }}
-              key={nombre} className="flex items-center gap-2 sm:gap-4">
+              key={nombre}
+              className="flex items-center gap-2 sm:gap-4"
+            >
               {hecho && onIr ? (
                 <button
                   type="button"
@@ -241,7 +306,7 @@ function LineaAdicional({
   trm,
 }: {
   texto: string;
-  detalle?: string;
+  detalle?: React.ReactNode;
   cop: number;
   trm: number | null;
 }) {
@@ -308,7 +373,7 @@ function Contador({
 function Desglose({ cot, trm }: { cot: Cotizacion; trm: number | null }) {
   const n = cot.noches.length;
   return (
-    <div className="bg-gray-100 max-h-32 overflow-y-auto">
+    <div className="bg-gray-100 max-h-64 overflow-y-auto">
       <ul className="divide-y divide-niebla">
         {cot.noches.map((noche) => (
           <li
@@ -317,7 +382,21 @@ function Desglose({ cot, trm }: { cot: Cotizacion; trm: number | null }) {
           >
             <span>
               Noche del {formatoFechaCorta(noche.fecha)}
-              <span className="block text-xs text-verde">{TIPOS_NOCHE[noche.tipo]}</span>
+              <span className="block text-xs text-verde">
+                Tarifa de alojamiento: {TIPOS_NOCHE[noche.tipo]}
+              </span>
+              {cot.personasExtra > 0 && (
+                <span className="block text-xs text-verde">
+                  {cot.personasExtra}{" "}
+                  {cot.personasExtra === 1 ? "persona adicional" : "personas adicionales"} ×{" "}
+                  <Precio cop={noche.precioPersonaExtra} trm={trm} /> por persona adicional ={" "}
+                  <Precio cop={cot.personasExtra * noche.precioPersonaExtra} trm={trm} />
+                  <span className="block">
+                    Tarifa por persona adicional aplicada esta noche, según temporada o
+                    configuración general.
+                  </span>
+                </span>
+              )}
             </span>
             <span className="shrink-0 font-medium text-verde">
               <Precio cop={noche.precio} trm={trm} />
@@ -326,15 +405,32 @@ function Desglose({ cot, trm }: { cot: Cotizacion; trm: number | null }) {
         ))}
         {cot.adicionales.adultos > 0 && (
           <LineaAdicional
-            texto={`${cot.adicionales.adultos} ${cot.adicionales.adultos === 1 ? "adulto adicional" : "adultos adicionales"} × ${n} ${n === 1 ? "noche" : "noches"}`}
-            detalle="Incluye desayuno"
+            texto={`${cot.adicionales.adultos} ${cot.adicionales.adultos === 1 ? "adulto adicional" : "adultos adicionales"}`}
+            detalle={
+              <>
+                Cálculo: {cot.adicionales.adultos} ×{" "}
+                <Precio cop={cot.precioAdicionalAdulto} trm={trm} /> por adulto/noche × {n}{" "}
+                {n === 1 ? "noche" : "noches"}.
+                <span className="block">
+                  Tarifa configurada para adultos adicionales; incluye desayuno.
+                </span>
+              </>
+            }
             cop={cot.adicionales.adultos * cot.precioAdicionalAdulto * n}
             trm={trm}
           />
         )}
         {cot.adicionales.ninos > 0 && (
           <LineaAdicional
-            texto={`${cot.adicionales.ninos} ${cot.adicionales.ninos === 1 ? "niño" : "niños"} de 4 a 11 años × ${n} ${n === 1 ? "noche" : "noches"}`}
+            texto={`${cot.adicionales.ninos} ${cot.adicionales.ninos === 1 ? "niño" : "niños"} de 4 a 11 años`}
+            detalle={
+              <>
+                Cálculo: {cot.adicionales.ninos} ×{" "}
+                <Precio cop={cot.precioAdicionalNino} trm={trm} /> por niño/noche × {n}{" "}
+                {n === 1 ? "noche" : "noches"}.
+                <span className="block">Tarifa configurada para niños de 4 a 11 años.</span>
+              </>
+            }
             cop={cot.adicionales.ninos * cot.precioAdicionalNino * n}
             trm={trm}
           />
@@ -342,13 +438,21 @@ function Desglose({ cot, trm }: { cot: Cotizacion; trm: number | null }) {
         {cot.adicionales.menores > 0 && (
           <LineaAdicional
             texto={`${cot.adicionales.menores} ${cot.adicionales.menores === 1 ? "menor" : "menores"} de 4 años`}
+            detalle="No genera cobro según la tarifa para menores de 4 años."
             cop={0}
             trm={trm}
           />
         )}
         {cot.mascotas > 0 && (
           <LineaAdicional
-            texto={`${cot.mascotas} ${cot.mascotas === 1 ? "mascota" : "mascotas"} × ${n} ${n === 1 ? "noche" : "noches"}`}
+            texto={`${cot.mascotas} ${cot.mascotas === 1 ? "mascota" : "mascotas"}`}
+            detalle={
+              <>
+                Cálculo: {cot.mascotas} × <Precio cop={cot.precioMascota} trm={trm} /> por
+                mascota/noche × {n} {n === 1 ? "noche" : "noches"}.
+                <span className="block">Tarifa configurada por mascota y por noche.</span>
+              </>
+            }
             cop={cot.extraMascotas}
             trm={trm}
           />
@@ -357,9 +461,13 @@ function Desglose({ cot, trm }: { cot: Cotizacion; trm: number | null }) {
           <li className="flex items-baseline justify-between gap-4 py-2 text-small">
             <span>
               Descuento {cot.descuento.codigo} ({cot.descuento.porcentaje} %)
-              {cot.cabalgata && (
-                <span className="block text-xs text-verde">Sobre el alojamiento</span>
-              )}
+              <span className="block text-xs text-verde">
+                Cálculo: <Precio cop={cot.baseDescuento} trm={trm} /> × {cot.descuento.porcentaje}{" "}
+                %.
+              </span>
+              <span className="block text-xs text-verde">
+                Aplica al alojamiento y acompañantes; excluye mascotas y cabalgata.
+              </span>
             </span>
             <span className="shrink-0 font-medium text-verde">
               −<Precio cop={cot.descuento.monto} trm={trm} />
@@ -369,7 +477,17 @@ function Desglose({ cot, trm }: { cot: Cotizacion; trm: number | null }) {
         {cot.cabalgata && (
           <LineaAdicional
             texto={`${cot.cabalgata.nombre} · ${cot.cabalgata.personas} ${cot.cabalgata.personas === 1 ? "caballo" : "caballos"}`}
-            detalle={`${formatoFechaCorta(cot.cabalgata.fecha)}${cot.cabalgata.turno ? `, ${formatoHora(cot.cabalgata.turno)}` : ""}`}
+            detalle={
+              <>
+                {formatoFechaCorta(cot.cabalgata.fecha)}
+                {cot.cabalgata.turno ? `, ${formatoHora(cot.cabalgata.turno)}` : ""}
+                <span className="block">
+                  Cálculo: {cot.cabalgata.personas} ×{" "}
+                  <Precio cop={cot.cabalgata.precioPersona} trm={trm} /> por caballo; tarifa del
+                  servicio.
+                </span>
+              </>
+            }
             cop={cot.cabalgata.subtotal}
             trm={trm}
           />
@@ -393,6 +511,7 @@ function Resumen({
   adicionales,
   mascotas,
   cot,
+  totalMostrado,
   trm,
   conDesglose,
   children,
@@ -404,10 +523,11 @@ function Resumen({
   adicionales: Adicionales;
   mascotas: number;
   cot: Cotizacion | null;
+  totalMostrado: number | undefined;
   trm: Trm | null;
   conDesglose: boolean;
   children?: React.ReactNode;
-}) { 
+}) {
   return (
     <aside
       aria-labelledby="resumen-titulo"
@@ -434,7 +554,7 @@ function Resumen({
         </div>
         <div>
           <dt className="font-medium text-verde">Huéspedes</dt>
-          <dd>{textoPersonas(huespedes, adicionales)}</dd>
+          <dd>{textoPersonas(Math.min(huespedes, config.huespedesIncluidos), adicionales)}</dd>
         </div>
         {mascotas > 0 && (
           <div>
@@ -453,7 +573,7 @@ function Resumen({
               <p className="flex items-baseline justify-between gap-4">
                 <span className="font-medium text-verde">Total</span>
                 <span className="text-h3 font-bold text-verde">
-                  <Precio cop={cot.total} trm={trm?.valor ?? null} />
+                  <Precio cop={totalMostrado ?? cot.total} trm={trm?.valor ?? null} />
                 </span>
               </p>
               {cot.descuento && (
@@ -473,7 +593,8 @@ function Resumen({
 }
 
 export const claseCampo = (error: boolean) =>
-  `h-12 w-full rounded-card border bg-blanco px-4 text-base text-cafe outline-none focus:border-verde focus:ring-2 focus:ring-verde/20 ${error ? "border-terracota-oscuro" : "border-niebla"
+  `h-12 w-full rounded-card border bg-blanco px-4 text-base text-cafe outline-none focus:border-verde focus:ring-2 focus:ring-verde/20 ${
+    error ? "border-terracota-oscuro" : "border-niebla"
   }`;
 
 export function Campo({
@@ -644,10 +765,11 @@ function TarjetaCabalgata({
                 return (
                   <label
                     key={c.slug}
-                    className={`flex flex-col gap-1 rounded-card border-[1.5px] p-4 text-small ${sinCupo
-                      ? "border-niebla opacity-50"
-                      : "cursor-pointer border-niebla transition-[border-color,background-color] duration-200 hover:border-verde hover:bg-verde-tinte/60 has-checked:border-verde has-checked:bg-verde-tinte"
-                      }`}
+                    className={`flex flex-col gap-1 rounded-card border-[1.5px] p-4 text-small ${
+                      sinCupo
+                        ? "border-niebla opacity-50"
+                        : "cursor-pointer border-niebla transition-[border-color,background-color] duration-200 hover:border-verde hover:bg-verde-tinte/60 has-checked:border-verde has-checked:bg-verde-tinte"
+                    }`}
                   >
                     <span className="flex items-start gap-2">
                       <input
@@ -701,10 +823,11 @@ function TarjetaCabalgata({
                 {dia.turnos.map((t) => (
                   <label
                     key={t.turno}
-                    className={`inline-flex h-11 items-center gap-2 rounded-full border-[1.5px] px-4 text-small ${t.alcanza
-                      ? "cursor-pointer border-verde text-verde transition-colors duration-200 hover:bg-verde-tinte"
-                      : "border-niebla opacity-50"
-                      } has-checked:bg-verde has-checked:text-crema`}
+                    className={`inline-flex h-11 items-center gap-2 rounded-full border-[1.5px] px-4 text-small ${
+                      t.alcanza
+                        ? "cursor-pointer border-verde text-verde transition-colors duration-200 hover:bg-verde-tinte"
+                        : "border-niebla opacity-50"
+                    } has-checked:bg-verde has-checked:text-crema`}
                   >
                     <input
                       type="radio"
@@ -833,15 +956,17 @@ function CampoCodigo({
 
 export function FlujoReserva({
   config,
-  tiposDocumento,
+  tiposDocumentoAdulto,
+  tiposDocumentoMenor,
   trm,
   hoy,
   paypal,
   bold,
 }: {
   config: ConfigFlujo;
-  /** TIPOS_DOCUMENTO de backend/src/reservas.ts (el cliente no puede importar ese módulo). */
-  tiposDocumento: Readonly<Record<TipoDocumento, string>>;
+  /** TIPOS_DOCUMENTO_* de backend/src/reservas.ts (el cliente no puede importar ese módulo). */
+  tiposDocumentoAdulto: Readonly<Record<TipoDocumentoAdulto, string>>;
+  tiposDocumentoMenor: Readonly<Record<TipoDocumentoMenor, string>>;
   trm: Trm | null;
   hoy: string;
   /** Null si PayPal no está configurado o no hay TRM utilizable. */
@@ -856,13 +981,22 @@ export function FlujoReserva({
   const [huespedes, setHuespedes] = useState(
     Math.min(config.huespedesIncluidos, config.maxHuespedes),
   );
-  let valorInicial;
+  const [valorInicial, setValorInicial] = useState<number | null>(null);
+  const adicionalesEnValorInicial = useRef<string | null>(null);
   // Solo cuentan con el grupo base completo; si baja de maxHuespedes se descartan.
   const [adicionalesElegidos, setAdicionales] = useState<Adicionales>(SIN_ADICIONALES);
   const [mascotas, setMascotas] = useState(0);
   const grupoCompleto = huespedes > config.huespedesIncluidos && config.maxAdicionales > 0;
   const adicionales = grupoCompleto ? adicionalesElegidos : SIN_ADICIONALES;
-  const lugaresLibres = config.maxAdicionales - totalAdicionales(adicionales);
+  const huespedesEnReserva = Math.min(huespedes, config.huespedesIncluidos);
+  const adicionalesEsperados = Math.max(0, huespedes - config.huespedesIncluidos);
+  const maxPersonasReserva = Math.min(
+    config.maxHuespedes,
+    config.huespedesIncluidos + config.maxAdicionales,
+  );
+  const adicionalesPermitidos = Math.min(config.maxAdicionales, adicionalesEsperados);
+  const lugaresLibres = adicionalesPermitidos - totalAdicionales(adicionales);
+  const clasificacionCompleta = totalAdicionales(adicionales) === adicionalesEsperados;
   const [cotizacion, setCotizacion] = useState<ResultadoCotizacion | null>(null);
   const [cotizando, setCotizando] = useState(false);
   // Código que el huésped pidió aplicar; si el servidor lo rechaza, vuelve a null con un mensaje.
@@ -874,6 +1008,9 @@ export function FlujoReserva({
   const [errorCabalgata, setErrorCabalgata] = useState<string | null>(null);
   const [recargaCabalgata, setRecargaCabalgata] = useState(0);
   const [datos, setDatos] = useState<Datos>(datosIniciales);
+  const [acompanantesPorSlot, setAcompanantesPorSlot] = useState<Record<string, DatosAcompanante>>(
+    {},
+  );
   const [errores, setErrores] = useState<Errores>({});
   const [aviso, setAviso] = useState<string | null>(null);
   const [reserva, setReserva] = useState<{ codigo: string; expiraEn: string } | null>(null);
@@ -889,6 +1026,7 @@ export function FlujoReserva({
 
   // Cotización en el servidor cada vez que cambian fechas o huéspedes.
   const { adultos, ninos, menores } = adicionales;
+  const firmaAdicionalesElegidos = `${adicionalesElegidos.adultos}:${adicionalesElegidos.ninos}:${adicionalesElegidos.menores}`;
   useEffect(() => {
     if (!llegada || !salida) {
       setCotizacion(null);
@@ -899,7 +1037,7 @@ export function FlujoReserva({
     cotizar({
       llegada,
       salida,
-      huespedes,
+      huespedes: huespedesEnReserva,
       adicionales: { adultos, ninos, menores },
       mascotas,
       codigo: codigo ?? undefined,
@@ -921,6 +1059,14 @@ export function FlujoReserva({
           return;
         }
         setCotizacion(r);
+        if (
+          r.ok &&
+          adicionalesEnValorInicial.current !== null &&
+          adicionalesEnValorInicial.current !== firmaAdicionalesElegidos
+        ) {
+          setValorInicial(r.total);
+          adicionalesEnValorInicial.current = firmaAdicionalesElegidos;
+        }
       })
       .catch(
         () => vigente && setAviso("No pudimos calcular el precio. Intenta de nuevo en un momento."),
@@ -929,7 +1075,18 @@ export function FlujoReserva({
     return () => {
       vigente = false;
     };
-  }, [llegada, salida, huespedes, adultos, ninos, menores, mascotas, codigo, cabalgata]);
+  }, [
+    llegada,
+    salida,
+    huespedesEnReserva,
+    adultos,
+    ninos,
+    menores,
+    mascotas,
+    codigo,
+    cabalgata,
+    firmaAdicionalesElegidos,
+  ]);
 
   // Días, turnos y cupos de la cabalgata para la estadía y el grupo elegidos.
   useEffect(() => {
@@ -938,13 +1095,18 @@ export function FlujoReserva({
       return;
     }
     let vigente = true;
-    cabalgataDeEstadia({ llegada, salida, huespedes, adicionales: { adultos, ninos, menores } })
+    cabalgataDeEstadia({
+      llegada,
+      salida,
+      huespedes: huespedesEnReserva,
+      adicionales: { adultos, ninos, menores },
+    })
       .then((info) => vigente && setInfoCabalgata(info))
       .catch(() => vigente && setInfoCabalgata(null));
     return () => {
       vigente = false;
     };
-  }, [llegada, salida, huespedes, adultos, ninos, menores, recargaCabalgata]);
+  }, [llegada, salida, huespedesEnReserva, adultos, ninos, menores, recargaCabalgata]);
 
   // Al cambiar de paso: subir y llevar el foco al título (lectores de pantalla).
   useEffect(() => {
@@ -976,6 +1138,8 @@ export function FlujoReserva({
 
   function cambiarFechas(l?: string, s?: string) {
     setAviso(null);
+    setValorInicial(null);
+    adicionalesEnValorInicial.current = null;
     // Otra estadía: la cabalgata elegida ya no aplica.
     setCabalgata(null);
     setErrorCabalgata(null);
@@ -983,27 +1147,77 @@ export function FlujoReserva({
     setSalida(s);
   }
 
+  const slots = slotsAcompanantes(huespedesEnReserva, adicionales);
+
   function actualizar<K extends keyof Datos>(campo: K, valor: Datos[K]) {
     setDatos((d) => ({ ...d, [campo]: valor }));
     setErrores((e) => ({ ...e, [campo]: undefined }));
+  }
+
+  function datosSlot(slot: SlotAcompanante): DatosAcompanante {
+    const guardado = acompanantesPorSlot[slot.clave];
+    const categoria = slot.categoriaFija ?? guardado?.categoria ?? "adulto";
+    if (!guardado) return acompananteVacio(categoria);
+    return { ...guardado, categoria };
+  }
+
+  function actualizarAcompanante(
+    slot: SlotAcompanante,
+    indice: number,
+    campo: keyof DatosAcompanante,
+    valor: string,
+  ) {
+    setAcompanantesPorSlot((prev) => {
+      const actual = prev[slot.clave] ?? acompananteVacio(slot.categoriaFija ?? "adulto");
+      if (campo === "categoria") {
+        const nuevaCat = valor as CategoriaAcompanante;
+        const permitidos =
+          nuevaCat === "adulto"
+            ? Object.keys(tiposDocumentoAdulto)
+            : Object.keys(tiposDocumentoMenor);
+        return {
+          ...prev,
+          [slot.clave]: {
+            ...actual,
+            categoria: nuevaCat,
+            tipoDocumento: permitidos.includes(actual.tipoDocumento) ? actual.tipoDocumento : "",
+          },
+        };
+      }
+      return {
+        ...prev,
+        [slot.clave]: {
+          ...actual,
+          categoria: slot.categoriaFija ?? actual.categoria,
+          [campo]: valor,
+        },
+      };
+    });
+    setErrores((e) => ({
+      ...e,
+      acompanantes: undefined,
+      [`acompanante-${indice}-${campo}`]: undefined,
+      ...(campo === "categoria" ? { [`acompanante-${indice}-tipoDocumento`]: undefined } : {}),
+    }));
   }
 
   function enviarDatos(e: React.FormEvent) {
     e.preventDefault();
     if (!llegada || !salida) return;
     setAviso(null);
+    const acompanantes: EntradaAcompanante[] = slots.map((slot) => datosSlot(slot));
     iniciar(async () => {
       const r = await crearReserva(
         {
           llegada,
           salida,
-          huespedes,
+          huespedes: huespedesEnReserva,
           adicionales,
           mascotas,
           codigo: codigo ?? undefined,
           cabalgata: cabalgata ?? undefined,
         },
-        datos,
+        { ...datos, acompanantes },
       );
       if (r.ok) {
         setReserva({ codigo: r.codigo, expiraEn: r.expiraEn });
@@ -1052,7 +1266,7 @@ export function FlujoReserva({
     });
   }
 
-  const err = (campo: keyof Datos) => errores[campo]?.[0];
+  const err = (campo: string) => errores[campo]?.[0];
   const describe = (campo: string, conAyuda = false) =>
     errores[campo]?.[0] ? `campo-${campo}-error` : conAyuda ? `campo-${campo}-ayuda` : undefined;
 
@@ -1099,11 +1313,13 @@ export function FlujoReserva({
                 viewport={{ amount: 0.2, margin: "-70px" }}
                 transition={{ duration: 0.5 }}
                 initial={{ opacity: 0, x: 20 }}
-                whileInView={{ opacity: 1, x: 0 }}>
+                whileInView={{ opacity: 1, x: 0 }}
+              >
                 {tituloPaso("Elige tus fechas")}
                 <p className="mt-2 max-w-[65ch]">
-                  Toca el día de llegada y luego el de salida. Debajo de cada día ves el precio de
-                  esa noche.
+                  Toca las noches que quieres quedarte. En casi todas las fechas basta un toque:
+                  llegas ese mismo día. En Nochebuena, 31 de diciembre y 1 de enero tienes que sumar
+                  la noche de al lado. Debajo de cada día ves el precio de esa noche.
                 </p>
                 <div className="mt-6">
                   <Calendario
@@ -1142,7 +1358,7 @@ export function FlujoReserva({
             {paso === 2 && (
               <div>
                 {tituloPaso("¿Cuántas personas vienen?")}
-                <p className="mt-2">De 1 a {config.maxHuespedes} personas, de cualquier edad.</p>
+                <p className="mt-2">De 1 a {maxPersonasReserva} personas, de cualquier edad.</p>
                 <p className="mt-4 flex max-w-[65ch] items-start gap-3 rounded-card border border-miel bg-blanco p-4 text-small">
                   <IconoTDesign
                     name="vehicle"
@@ -1162,7 +1378,10 @@ export function FlujoReserva({
                   <button
                     type="button"
                     onClick={() => setHuespedes((h) => Math.max(1, h - 1))}
-                    disabled={huespedes <= 1}
+                    disabled={
+                      huespedes <=
+                      Math.max(1, config.huespedesIncluidos + totalAdicionales(adicionales))
+                    }
                     aria-label="Quitar una persona"
                     className="inline-flex size-12 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-verde text-verde transition-[color,background-color,transform] duration-300 hover:bg-verde hover:text-crema disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:bg-transparent disabled:hover:text-verde"
                   >
@@ -1179,8 +1398,8 @@ export function FlujoReserva({
                   </output>
                   <button
                     type="button"
-                    onClick={() => setHuespedes((h) => Math.min(config.maxHuespedes, h + 1))}
-                    disabled={huespedes >= config.maxHuespedes}
+                    onClick={() => setHuespedes((h) => Math.min(maxPersonasReserva, h + 1))}
+                    disabled={huespedes >= maxPersonasReserva}
                     aria-label="Agregar una persona"
                     className="inline-flex size-12 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-verde text-verde transition-[color,background-color,transform] duration-300 hover:bg-verde hover:text-crema disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:bg-transparent disabled:hover:text-verde"
                   >
@@ -1189,28 +1408,13 @@ export function FlujoReserva({
                 </div>
 
                 <p className="mt-6 max-w-[65ch] rounded-card border border-miel bg-blanco p-4 text-small">
-                  La tarifa incluye {config.huespedesIncluidos} personas. Desde la persona{" "}
-                  {config.huespedesIncluidos + 1}, se suma un valor adicional por persona y por
-                  noche
-                  {cot && cot.noches[0] ? (
-                    <>
-                      {" "}
-                      (<Precio cop={cot.noches[0].precioPersonaExtra} trm={trmValor} />
-                      {cot.noches.some(
-                        (n) => n.precioPersonaExtra !== cot.noches[0]!.precioPersonaExtra,
-                      )
-                        ? " la primera noche; varía en temporada"
-                        : ""}
-                      )
-                    </>
-                  ) : null}
-                  .
+                  La tarifa incluye {config.huespedesIncluidos} personas. Si vienen más, clasifica
+                  cada acompañante en el panel para calcular su valor según la edad.
                   {config.maxAdicionales > 0 && !grupoCompleto && (
                     <>
                       {" "}
-                      ¿Son más de {config.huespedesIncluidos}? Al aumentar el número de huéspedes por
-                      encima de {config.huespedesIncluidos}, aparecerá la opción para sumar
-                      acompañantes adicionales.
+                      Al indicar más de {config.huespedesIncluidos} personas, aparecerán las
+                      opciones para clasificarlos.
                     </>
                   )}
                 </p>
@@ -1221,11 +1425,9 @@ export function FlujoReserva({
                       ¿Vienen más personas?
                     </legend>
                     <p className="text-small">
-                      Además de las {config.huespedesIncluidos} personas puedes sumar hasta{" "}
-                      {config.maxAdicionales} acompañantes, contando a los menores de 4 años.{" "}
-                      {lugaresLibres === 0
-                        ? "Ya no quedan lugares."
-                        : `${lugaresLibres === 1 ? "Queda 1 lugar" : `Quedan ${lugaresLibres} lugares`}.`}
+                      Has indicado {huespedes} personas: {config.huespedesIncluidos} incluidas y{" "}
+                      {adicionalesEsperados} adicionales. Clasifica las adicionales por edad.
+                      {lugaresLibres > 0 && ` Faltan ${lugaresLibres} por clasificar.`}
                     </p>
                     <ul className="mt-4 divide-y divide-niebla">
                       {(
@@ -1341,12 +1543,17 @@ export function FlujoReserva({
                 {cotizacion && !cotizacion.ok && (
                   <Aviso>{mensajeError(cotizacion, config.maxHuespedes)}</Aviso>
                 )}
+                {!clasificacionCompleta && (
+                  <p className="mt-4 text-small text-terracota-oscuro" role="status">
+                    Clasifica las {adicionalesEsperados} personas adicionales para continuar.
+                  </p>
+                )}
 
                 {navegacion(
                   { texto: "Volver a fechas", paso: 1 },
                   <button
                     type="button"
-                    disabled={!cot || cotizando}
+                    disabled={!cot || cotizando || !clasificacionCompleta}
                     onClick={() => irA(3)}
                     className={claseBoton("primario")}
                   >
@@ -1398,7 +1605,7 @@ export function FlujoReserva({
                       className={claseCampo(!!err("tipoDocumento"))}
                     >
                       <option value="">Elige una opción</option>
-                      {Object.entries(tiposDocumento).map(([valor, texto]) => (
+                      {Object.entries(tiposDocumentoAdulto).map(([valor, texto]) => (
                         <option key={valor} value={valor}>
                           {texto}
                         </option>
@@ -1481,6 +1688,142 @@ export function FlujoReserva({
                     />
                   </Campo>
 
+                  {slots.length > 0 && (
+                    <fieldset className="rounded-card border border-niebla bg-blanco p-5 md:p-6 sm:col-span-2">
+                      <legend className="px-2 font-serif text-h3 text-verde">
+                        Documentos de tus acompañantes
+                      </legend>
+                      <p className="text-small">
+                        Todos los datos son obligatorios para registrar a las {slots.length + 1}{" "}
+                        personas de la reserva (incluyéndote). Los niños y menores deben registrarse
+                        con documento de menor de edad.
+                      </p>
+                      {err("acompanantes") && <Aviso>{err("acompanantes")}</Aviso>}
+
+                      <div className="mt-4 space-y-5">
+                        {slots.map((slot, indice) => {
+                          const actual = datosSlot(slot);
+                          const opcionesDoc =
+                            actual.categoria === "adulto"
+                              ? tiposDocumentoAdulto
+                              : tiposDocumentoMenor;
+                          const kNombre = `acompanante-${indice}-nombre`;
+                          const kTipo = `acompanante-${indice}-tipoDocumento`;
+                          const kDoc = `acompanante-${indice}-documento`;
+
+                          return (
+                            <div
+                              key={slot.clave}
+                              className="rounded-card border border-niebla bg-crema/40 p-4"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <h3 className="font-serif text-h3 text-verde">{slot.titulo}</h3>
+                                {!slot.categoriaFija && (
+                                  <div className="flex items-center gap-2 text-small">
+                                    <label
+                                      htmlFor={`campo-acompanante-${indice}-categoria`}
+                                      className="font-medium text-verde"
+                                    >
+                                      Edad:
+                                    </label>
+                                    <select
+                                      id={`campo-acompanante-${indice}-categoria`}
+                                      value={actual.categoria}
+                                      onChange={(e) =>
+                                        actualizarAcompanante(
+                                          slot,
+                                          indice,
+                                          "categoria",
+                                          e.target.value,
+                                        )
+                                      }
+                                      className="h-10 rounded-card border border-niebla bg-blanco px-3 text-small text-cafe outline-none focus:border-verde focus:ring-2 focus:ring-verde/20"
+                                    >
+                                      <option value="adulto">Adulto</option>
+                                      <option value="nino">Niño o menor de edad</option>
+                                    </select>
+                                  </div>
+                                )}
+                              </div>
+
+                              <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                                <Campo
+                                  id={`campo-${kNombre}`}
+                                  etiqueta="Nombre completo"
+                                  ayuda="Como aparece en su documento"
+                                  error={err(kNombre)}
+                                  className="sm:col-span-2"
+                                >
+                                  <input
+                                    id={`campo-${kNombre}`}
+                                    value={actual.nombre}
+                                    onChange={(e) =>
+                                      actualizarAcompanante(slot, indice, "nombre", e.target.value)
+                                    }
+                                    aria-invalid={!!err(kNombre)}
+                                    aria-describedby={describe(kNombre, true)}
+                                    className={claseCampo(!!err(kNombre))}
+                                  />
+                                </Campo>
+
+                                <Campo
+                                  id={`campo-${kTipo}`}
+                                  etiqueta="Tipo de documento"
+                                  error={err(kTipo)}
+                                >
+                                  <select
+                                    id={`campo-${kTipo}`}
+                                    value={actual.tipoDocumento}
+                                    onChange={(e) =>
+                                      actualizarAcompanante(
+                                        slot,
+                                        indice,
+                                        "tipoDocumento",
+                                        e.target.value,
+                                      )
+                                    }
+                                    aria-invalid={!!err(kTipo)}
+                                    aria-describedby={describe(kTipo)}
+                                    className={claseCampo(!!err(kTipo))}
+                                  >
+                                    <option value="">Elige una opción</option>
+                                    {Object.entries(opcionesDoc).map(([valor, texto]) => (
+                                      <option key={valor} value={valor}>
+                                        {texto}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </Campo>
+
+                                <Campo
+                                  id={`campo-${kDoc}`}
+                                  etiqueta="Número de documento"
+                                  error={err(kDoc)}
+                                >
+                                  <input
+                                    id={`campo-${kDoc}`}
+                                    value={actual.documento}
+                                    onChange={(e) =>
+                                      actualizarAcompanante(
+                                        slot,
+                                        indice,
+                                        "documento",
+                                        e.target.value,
+                                      )
+                                    }
+                                    aria-invalid={!!err(kDoc)}
+                                    aria-describedby={describe(kDoc)}
+                                    className={claseCampo(!!err(kDoc))}
+                                  />
+                                </Campo>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </fieldset>
+                  )}
+
                   <div className="sm:col-span-2">
                     <label className="flex items-start gap-3">
                       <input
@@ -1503,8 +1846,8 @@ export function FlujoReserva({
                           id="ayuda-autorizaDatosSensibles"
                           className="mt-1 block text-small text-cafe"
                         >
-                          Puedes no autorizar y continuar con la reserva. Si autorizas, aparecerá
-                          un campo opcional para compartir esta información.
+                          Puedes no autorizar y continuar con la reserva. Si autorizas, aparecerá un
+                          campo opcional para compartir esta información.
                         </span>
                       </span>
                     </label>
@@ -1670,46 +2013,59 @@ export function FlujoReserva({
                 )}
 
                 {!holdVencido && (
-                  <MedioPago
-                    bold={
-                      bold && (
-                        <div className="rounded-card border border-verde bg-blanco p-4">
-                          <h3 className="font-serif text-h3 text-verde">
-                            Pagas {formatoPrecio(cot.total, "COP", null)} en pesos colombianos
-                          </h3>
-                          <p className="mt-1 max-w-[65ch] text-small">
-                            Se abre el pago seguro de Bold aquí mismo: eliges tarjeta de crédito o
-                            débito, PSE, Nequi o Botón Bancolombia.
-                          </p>
-                          <div className="mt-4">
-                            <BotonBold
-                              iniciar={() => iniciarBoldReserva(reserva.codigo)}
-                              alError={setAviso}
-                              textoBoton={`Pagar ${formatoPrecio(cot.total, "COP", null)}`}
-                            />
+                  <>
+                    <div className="mt-4 rounded-card border border-miel bg-blanco p-4 md:p-5">
+                      <h3 className="font-serif text-h3 text-verde">
+                        Depósito de garantía al llegar
+                      </h3>
+                      <p className="mt-2 max-w-[65ch] text-small">
+                        Además del pago en línea, lleva $100.000 COP en efectivo y entrégaselos a
+                        Mauricio Ocampo (3046768972) al llegar. Te devolverá el depósito al salir,
+                        después de revisar el alojamiento; si hay daños, se descontará el valor
+                        correspondiente. Este depósito no está incluido en el total de la reserva.
+                      </p>
+                    </div>
+                    <MedioPago
+                      bold={
+                        bold && (
+                          <div className="rounded-card border border-verde bg-blanco p-4">
+                            <h3 className="font-serif text-h3 text-verde">
+                              Pagas {formatoPrecio(cot.total, "COP", null)} en pesos colombianos
+                            </h3>
+                            <p className="mt-1 max-w-[65ch] text-small">
+                              Se abre el pago seguro de Bold aquí mismo: eliges tarjeta de crédito o
+                              débito, PSE, Nequi o Botón Bancolombia.
+                            </p>
+                            <div className="mt-4">
+                              <BotonBold
+                                iniciar={() => iniciarBoldReserva(reserva.codigo)}
+                                alError={setAviso}
+                                textoBoton={`Pagar ${formatoPrecio(cot.total, "COP", null)}`}
+                              />
+                            </div>
                           </div>
-                        </div>
-                      )
-                    }
-                    paypal={
-                      paypal && (
-                        <>
-                          <MedioPaypal totalCop={cot.total} trm={trmValor} />
-                          <div className="mt-4">
-                            <BotonPaypal
-                              paypal={paypal}
-                              iniciar={() => iniciarPagoReserva(reserva.codigo)}
-                              aprobar={capturarPagoReserva}
-                              alAprobar={() =>
-                                router.push(`/reservas/confirmacion/${reserva.codigo}`)
-                              }
-                              alError={setAviso}
-                            />
-                          </div>
-                        </>
-                      )
-                    }
-                  />
+                        )
+                      }
+                      paypal={
+                        paypal && (
+                          <>
+                            <MedioPaypal totalCop={cot.total} trm={trmValor} />
+                            <div className="mt-4">
+                              <BotonPaypal
+                                paypal={paypal}
+                                iniciar={() => iniciarPagoReserva(reserva.codigo)}
+                                aprobar={capturarPagoReserva}
+                                alAprobar={() =>
+                                  router.push(`/reservas/confirmacion/${reserva.codigo}`)
+                                }
+                                alError={setAviso}
+                              />
+                            </div>
+                          </>
+                        )
+                      }
+                    />
+                  </>
                 )}
                 {aviso && <Aviso>{aviso}</Aviso>}
 
@@ -1749,8 +2105,9 @@ export function FlujoReserva({
               adicionales={adicionales}
               mascotas={mascotas}
               cot={cot}
+              totalMostrado={paso === 2 ? (valorInicial ?? cot?.total) : cot?.total}
               trm={trm}
-              conDesglose={paso === 1}  
+              conDesglose={paso === 1}
             >
               {paso === 1 && (
                 <div className="mt-6 flex flex-col gap-3">
@@ -1758,9 +2115,12 @@ export function FlujoReserva({
                     type="button"
                     disabled={!cot || cotizando}
                     onClick={() => {
-                      irA(2);
-                      valorInicial = cot?.total;
-                      console.log(valorInicial);
+                      if (!cot) return;
+                      const totalInicial = cot.total;
+                      setValorInicial(totalInicial);
+                      adicionalesEnValorInicial.current = firmaAdicionalesElegidos;
+                      console.log(totalInicial);
+                      void irA(2);
                     }}
                     className={`${claseBoton("primario")} w-full hover:scale-105 duration-300 transition-all`}
                   >

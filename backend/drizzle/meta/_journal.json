@@ -92,6 +92,13 @@
       "when": 1797448970067,
       "tag": "0012_autoriza_datos_sensibles",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797500000000,
+      "tag": "0013_acompanantes_documentos",
+      "breakpoints": true
     }
   ]
 }

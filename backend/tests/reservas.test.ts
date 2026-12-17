@@ -2,7 +2,13 @@
 // (una BD de pruebas con las migraciones aplicadas; nunca la de producción).
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { esquemaHuesped, extensionDocumento } from "../src/reservas";
+import {
+  esquemaHuesped,
+  extensionDocumento,
+  extraerErroresHuesped,
+  resumenDocumentosReserva,
+  validarAcompanantesEstadia,
+} from "../src/reservas";
 
 const url = process.env.DATABASE_URL_PRUEBAS;
 
@@ -40,6 +46,139 @@ describe("autorización de datos sensibles", () => {
 
     expect(resultado.success).toBe(true);
     if (resultado.success) expect(resultado.data.autorizaDatosSensibles).toBe(false);
+  });
+});
+
+describe("documentos de acompañantes", () => {
+  const huespedBase = {
+    nombre: "Titular Prueba",
+    tipoDocumento: "CC",
+    documento: "1000001",
+    correo: "reservas@example.com",
+    telefono: "3000000000",
+    pais: "Colombia",
+    contactoEmergencia: "Contacto Prueba",
+    telefonoEmergencia: "3110000000",
+    aceptaTerminos: true,
+  };
+
+  it("exige documentos válidos según si cada acompañante es adulto o niño", () => {
+    const invalido = esquemaHuesped.safeParse({
+      ...huespedBase,
+      acompanantes: [
+        { categoria: "adulto", nombre: "Ana Gómez", tipoDocumento: "TI", documento: "1000002" },
+        { categoria: "nino", nombre: "Lucas Gómez", tipoDocumento: "CC", documento: "1000003" },
+      ],
+    });
+    expect(invalido.success).toBe(false);
+    if (!invalido.success) {
+      expect(extraerErroresHuesped(invalido.error)).toMatchObject({
+        "acompanante-0-tipoDocumento": expect.any(Array),
+        "acompanante-1-tipoDocumento": expect.any(Array),
+      });
+    }
+
+    const valido = esquemaHuesped.safeParse({
+      ...huespedBase,
+      acompanantes: [
+        { categoria: "adulto", nombre: "Ana Gómez", tipoDocumento: "CC", documento: "1000002" },
+        { categoria: "nino", nombre: "Lucas Gómez", tipoDocumento: "TI", documento: "1000003" },
+        { categoria: "menor", nombre: "Sofía Gómez", tipoDocumento: "RC", documento: "1000004" },
+      ],
+    });
+    expect(valido.success).toBe(true);
+  });
+
+  it("el titular debe tener documento de adulto", () => {
+    const r = esquemaHuesped.safeParse({ ...huespedBase, tipoDocumento: "TI" });
+    expect(r.success).toBe(false);
+  });
+
+  it("exige los documentos de todas las personas según la estadía (ej. 5 personas)", () => {
+    const estadia5 = { huespedes: 3, adicionales: { adultos: 1, ninos: 1, menores: 0 } };
+    expect(validarAcompanantesEstadia(estadia5, [])).toMatchObject({
+      acompanantes: expect.any(Array),
+    });
+
+    // 4 acompañantes (para 5 personas en total), pero todos adultos sin el niño adicional.
+    const soloAdultos = Array.from({ length: 4 }, (_, i) => ({
+      categoria: "adulto" as const,
+      nombre: `Persona ${i + 2}`,
+      tipoDocumento: "CC",
+      documento: `100000${i + 2}`,
+    }));
+    expect(validarAcompanantesEstadia(estadia5, soloAdultos)).toMatchObject({
+      acompanantes: expect.any(Array),
+    });
+
+    // 4 acompañantes válidos (3 adultos + 1 niño).
+    const validos = [
+      ...soloAdultos.slice(0, 3),
+      { categoria: "nino" as const, nombre: "Niño Cinco", tipoDocumento: "TI", documento: "1000006" },
+    ];
+    expect(validarAcompanantesEstadia(estadia5, validos)).toBeNull();
+
+    // Por defecto 2 personas (titular + 1 acompañante adulto).
+    expect(
+      validarAcompanantesEstadia(
+        { huespedes: 2, adicionales: { adultos: 0, ninos: 0, menores: 0 } },
+        soloAdultos.slice(0, 1),
+      ),
+    ).toBeNull();
+
+    // 1 persona solo requiere al titular.
+    expect(
+      validarAcompanantesEstadia(
+        { huespedes: 1, adicionales: { adultos: 0, ninos: 0, menores: 0 } },
+        [],
+      ),
+    ).toBeNull();
+  });
+
+  it("arma el resumen público de documentos por persona sin exponer números de documento", () => {
+    const docs = resumenDocumentosReserva({
+      nombre: "Juan Pérez",
+      tipoDocumento: "CC",
+      documentoRecibidoEn: new Date("2026-12-17T12:00:00Z"),
+      acompanantes: [
+        {
+          categoria: "adulto",
+          nombre: "María López",
+          tipoDocumento: "CE",
+          documento: "99887766",
+          documentoRecibidoEn: null,
+        },
+        {
+          categoria: "nino",
+          nombre: "Lucas Pérez",
+          tipoDocumento: "TI",
+          documento: "11223344",
+          documentoRecibidoEn: "2026-12-17T12:05:00Z",
+        },
+      ],
+    });
+    expect(docs).toEqual([
+      {
+        indice: 0,
+        etiqueta: "Titular (Juan)",
+        tipoDocumento: "Cédula de ciudadanía",
+        recibido: true,
+      },
+      {
+        indice: 1,
+        etiqueta: "Persona 2 (María · Adulto)",
+        tipoDocumento: "Cédula de extranjería",
+        recibido: false,
+      },
+      {
+        indice: 2,
+        etiqueta: "Persona 3 (Lucas · Niño (4 a 11 años))",
+        tipoDocumento: "Tarjeta de identidad",
+        recibido: true,
+      },
+    ]);
+    expect(JSON.stringify(docs)).not.toContain("99887766");
+    expect(JSON.stringify(docs)).not.toContain("11223344");
   });
 });
 
@@ -124,6 +263,13 @@ describe.skipIf(!url)("reservas en BD de pruebas", () => {
     return fila!;
   }
 
+  const acompanantePrueba = {
+    categoria: "adulto" as const,
+    nombre: "Acompañante Prueba",
+    tipoDocumento: "CC",
+    documento: "654321",
+  };
+
   const huespedPrueba = {
     nombre: "Prueba Descuento",
     tipoDocumento: "CC",
@@ -134,6 +280,7 @@ describe.skipIf(!url)("reservas en BD de pruebas", () => {
     contactoEmergencia: "Contacto Prueba",
     telefonoEmergencia: "3110000000",
     aceptaTerminos: true,
+    acompanantes: [acompanantePrueba],
   };
 
   it("dos reservas simultáneas para las mismas fechas: solo una gana", async () => {
@@ -161,6 +308,7 @@ describe.skipIf(!url)("reservas en BD de pruebas", () => {
         contactoEmergencia: "Contacto Prueba",
         telefonoEmergencia: "3110000000",
         aceptaTerminos: true,
+        acompanantes: [acompanantePrueba],
       },
     };
 
@@ -189,7 +337,7 @@ describe.skipIf(!url)("reservas en BD de pruebas", () => {
 
     const llegada = sumarDias(hoyEnBogota(), 520);
     const creada = await crearReservaPendiente({
-      estadia: { llegada, salida: sumarDias(llegada, 2), huespedes: 2 },
+      estadia: { llegada, salida: sumarDias(llegada, 2), huespedes: 1 },
       huesped: {
         nombre: "Prueba Documento",
         tipoDocumento: "PA",
@@ -303,7 +451,10 @@ describe.skipIf(!url)("reservas en BD de pruebas", () => {
       const llegada = sumarDias(hoyEnBogota(), dias);
       return crearReservaPendiente({
         estadia: { llegada, salida: sumarDias(llegada, 2), huespedes: 2, codigo },
-        huesped: huespedPrueba,
+        huesped: {
+          ...huespedPrueba,
+          acompanantes: [acompanantePrueba, { ...acompanantePrueba, nombre: "Acompañante Dos" }],
+        },
       });
     };
 
@@ -346,7 +497,10 @@ describe.skipIf(!url)("reservas en BD de pruebas", () => {
         huespedes: 3,
         cabalgata: { servicio: SLUG_PRUEBA, fecha: dia, turno: "09:00" },
       },
-      huesped: huespedPrueba,
+      huesped: {
+        ...huespedPrueba,
+        acompanantes: [acompanantePrueba, { ...acompanantePrueba, nombre: "Acompañante Dos" }],
+      },
     });
     if (!r.ok) throw new Error(`No se creó la reserva: ${r.error}`);
     codigos.push(r.codigo);
@@ -413,7 +567,10 @@ describe.skipIf(!url)("reservas en BD de pruebas", () => {
           huespedes: 3,
           cabalgata: { servicio: SLUG_PRUEBA, fecha: dia, turno },
         },
-        huesped: huespedPrueba,
+        huesped: {
+          ...huespedPrueba,
+          acompanantes: [acompanantePrueba, { ...acompanantePrueba, nombre: "Acompañante Dos" }],
+        },
       });
       if (r.ok) codigos.push(r.codigo);
       expect(r).toEqual({ ok: false, error: "cabalgata_sin_cupo" });
@@ -478,6 +635,7 @@ describe.skipIf(!url)("reservas en BD de pruebas", () => {
         alergias: "Maní",
         autorizaDatosSensibles,
         aceptaTerminos: true,
+        acompanantes: [acompanantePrueba],
       },
     });
     if (r.ok) codigos.push(r.codigo);

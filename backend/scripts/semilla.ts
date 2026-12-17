@@ -42,6 +42,10 @@ const nuevasTemporadas = ANIOS.flatMap(calcularTemporadasAltas).filter(
   (t) => !nombresTemporadas.has(t.nombre),
 );
 if (nuevasTemporadas.length > 0) await db.insert(temporadas).values(nuevasTemporadas);
+await db
+  .update(temporadas)
+  .set({ minimoNoches: 1 })
+  .where(like(temporadas.nombre, "Fin de año%"));
 console.log(`Temporadas altas: ${nuevasTemporadas.length} nuevas.`);
 
 // Una fecha con ajuste propio (precio o bloqueo) no se modifica.

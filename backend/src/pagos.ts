@@ -13,15 +13,7 @@ import {
   llaveIdentidadBold,
   type EventoBold,
 } from "./bold";
-import {
-  errorSinDatos,
-  eventosPasarela,
-  getDb,
-  pagos,
-  pedidos,
-  reservas,
-  type Tx,
-} from "./db";
+import { errorSinDatos, eventosPasarela, getDb, pagos, pedidos, reservas, type Tx } from "./db";
 import { centavosAValor, copAUsdCentavos, trmParaCobro, valorACentavos } from "./moneda";
 import {
   capturarOrden,
@@ -33,7 +25,7 @@ import {
   type EventoPaypal,
 } from "./paypal";
 import { confirmarPedido } from "./pedidos";
-import { confirmarReserva } from "./reservas";
+import { confirmarReserva, enviarConfirmacionReserva } from "./reservas";
 
 /** Minutos que se extiende el hold al capturar, para que el webhook llegue antes de que venza. */
 const MINUTOS_ESPERA_WEBHOOK = 10;
@@ -138,18 +130,16 @@ export type ResultadoCapturar =
  * hace el webhook. Si el hold ya venció, no captura (al comprador no se le cobra).
  */
 export async function capturarPagoPaypal(idOrden: unknown): Promise<ResultadoCapturar> {
-  const id = z.string().regex(/^[A-Z0-9]{1,36}$/).safeParse(idOrden);
+  const id = z
+    .string()
+    .regex(/^[A-Z0-9]{1,36}$/)
+    .safeParse(idOrden);
   if (!id.success || !process.env.DATABASE_URL) return { ok: false, error: "datos_invalidos" };
 
   const [pago] = await getDb()
     .select()
     .from(pagos)
-    .where(
-      and(
-        eq(pagos.pasarela, "paypal"),
-        eq(pagos.idExterno, id.data),
-      ),
-    )
+    .where(and(eq(pagos.pasarela, "paypal"), eq(pagos.idExterno, id.data)))
     .limit(1);
   if (!pago) return { ok: false, error: "datos_invalidos" };
   if (pago.estado !== "creado") return { ok: true };
@@ -241,7 +231,18 @@ export async function procesarWebhookPaypal(cabeceras: Headers, cuerpo: string) 
 /** Después del commit: si un correo falla, lo del webhook ya quedó guardado. */
 async function despuesDelWebhook(confirmacion: Confirmacion | null) {
   if (!confirmacion) return;
-  // TODO(tarea correos): enviar los correos de confirmación de reservas y pedidos.
+  if (confirmacion.destino !== "reserva") {
+    // TODO(tarea correos): enviar confirmaciones de pedidos.
+    return;
+  }
+  try {
+    await enviarConfirmacionReserva(confirmacion.destinoId);
+  } catch (error) {
+    console.error(
+      `No se pudo enviar la confirmación de la reserva ${confirmacion.destinoId}:`,
+      mensaje(error),
+    );
+  }
 }
 
 async function aplicarEvento(tx: Tx, evento: EventoPaypal): Promise<Confirmacion | null> {
@@ -282,7 +283,9 @@ async function aplicarEvento(tx: Tx, evento: EventoPaypal): Promise<Confirmacion
         monto?.currency_code !== pago.moneda ||
         valorACentavos(monto.value) !== pago.montoMoneda
       ) {
-        console.error(`PayPal: el monto del evento ${evento.id} no coincide con el pago ${pago.id}`);
+        console.error(
+          `PayPal: el monto del evento ${evento.id} no coincide con el pago ${pago.id}`,
+        );
         return null;
       }
       const resultado = pago.reservaId
@@ -294,6 +297,7 @@ async function aplicarEvento(tx: Tx, evento: EventoPaypal): Promise<Confirmacion
         return null;
       }
       await actualizar("aprobado");
+      if (pago.reservaId && resultado === "ya_confirmada") return null;
       return pago.reservaId
         ? { pagoId: pago.id, destino: "reserva", destinoId: pago.reservaId }
         : { pagoId: pago.id, destino: "pedido", destinoId: pago.pedidoId! };
@@ -480,6 +484,7 @@ async function aplicarEventoBold(tx: Tx, evento: EventoBold): Promise<Confirmaci
         return null;
       }
       await cambiar("aprobado");
+      if (pago.reservaId && resultado === "ya_confirmada") return null;
       return pago.reservaId
         ? { pagoId: pago.id, destino: "reserva", destinoId: pago.reservaId }
         : { pagoId: pago.id, destino: "pedido", destinoId: pago.pedidoId! };

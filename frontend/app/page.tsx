@@ -4,6 +4,9 @@ import type { Metadata } from "next";
 import { formatoHora } from "@/lib/formato";
 import * as motion from "motion/react-client";
 import { Container } from "@/components/Container";
+import { AlojamientoCarrusel } from "@/components/AlojamientoCarrusel";
+import { ImagenAmpliable } from "@/components/ImagenAmpliable";
+import { IndicadorScroll } from "@/components/IndicadorScroll";
 import { trmParaCobro } from "@lauburu/backend/moneda";
 import { IconoTDesign } from "@/components/IconoTDesign";
 import { NotaMoneda, Precio } from "@/components/Moneda";
@@ -18,6 +21,8 @@ import {
   claseBoton,
 } from "@/components/ui";
 import { enlaceMapa, enlaceMapaEmbebido, enlaceWaze, enlaceWhatsApp, sitio } from "@/lib/sitio";
+import { queries, sanityClient, urlFor } from "@/lib/sanity";
+import type { SanityImageSource } from "@sanity/image-url";
 
 export const metadata: Metadata = {
   description:
@@ -68,12 +73,96 @@ const respuestaPorWhatsApp = (
   </p>
 );
 
+type ContenidoSitioCms = {
+  titulo?: string;
+  subtitulo?: string;
+  imagenPortada?: SanityImageSource;
+  historiaTitulo?: string;
+  historia?: string;
+  historiaImagen?: SanityImageSource;
+  fotoPrincipalAlojamiento?: { imagen?: SanityImageSource; descripcion?: string };
+  fotosAlojamiento?: Array<{ imagen?: SanityImageSource; descripcion?: string }>;
+};
 
 export default async function Nosotros() {
-  const [config, trm] = await Promise.all([obtenerConfiguracion(), trmParaCobro()]);
+  const leerSanity = async <T,>(query: string, fallback: T): Promise<T> => {
+    try {
+      return await sanityClient.fetch<T>(query);
+    } catch {
+      return fallback;
+    }
+  };
+
+  const [config, trm, contenidoCms, inclusionesCms, experienciasCms, galeriaCms, preguntasCms] =
+    await Promise.all([
+      obtenerConfiguracion(),
+      trmParaCobro(),
+      leerSanity<ContenidoSitioCms | null>(queries.contenidoSitio, null),
+      leerSanity<Array<{ titulo: string }>>(queries.inclusiones, []),
+      leerSanity<Array<{ titulo: string; descripcion: string; tipo: "incluido" | "extra"; imagen?: SanityImageSource }>>(
+        queries.experiencias,
+        [],
+      ),
+      leerSanity<Array<{ titulo: string; descripcion: string; ancha?: boolean; imagen?: SanityImageSource }>>(
+        queries.galeria,
+        [],
+      ),
+      leerSanity<Array<{ pregunta: string; respuesta: string }>>(queries.preguntas, []),
+    ]);
   const trmValor = trm?.valor ?? null;
   const incluidas = config?.huespedesIncluidos ?? 2;
   const maximo = config?.maxHuespedes ?? 6;
+
+  const tituloPortada = contenidoCms?.titulo || "Tu refugio entre las montañas de Manizales";
+  const subtituloPortada = contenidoCms?.subtitulo || "Un glamping privado para desconectarte";
+  const tituloHistoria = contenidoCms?.historiaTitulo || "Un lugar hecho para descansar";
+  const contenidoHistoria = contenidoCms?.historia;
+  const fotosAlojamiento = [
+    ...(contenidoCms?.fotoPrincipalAlojamiento?.imagen
+      ? [
+          {
+            src: urlFor(contenidoCms.fotoPrincipalAlojamiento.imagen)
+              .width(1400)
+              .height(933)
+              .quality(85)
+              .url(),
+            alt:
+              contenidoCms.fotoPrincipalAlojamiento.descripcion ||
+              "Vista general del glamping con las montañas al fondo",
+          },
+        ]
+      : []),
+    ...(contenidoCms?.fotosAlojamiento ?? []).flatMap((foto) =>
+      foto.imagen
+        ? [
+            {
+              src: urlFor(foto.imagen).width(1400).height(933).quality(85).url(),
+              alt: foto.descripcion || "Detalle del alojamiento",
+            },
+          ]
+        : [],
+    ),
+  ];
+  const inclusionesActivas = inclusionesCms.length
+    ? inclusionesCms.map((item) => item.titulo)
+    : incluidos;
+  const experienciasActivas = experienciasCms.length
+    ? experienciasCms.map((item) => ({
+        titulo: item.titulo,
+        texto: item.descripcion,
+        foto: item.titulo,
+        tipo: item.tipo,
+        enlace: { href: "/reservas", texto: "Agrégala al reservar" },
+        imagen: item.imagen,
+      }))
+    : experiencias.map((item) => ({ ...item, imagen: undefined }));
+  const galeriaActiva = galeriaCms.length
+    ? galeriaCms.map((item) => ({
+        foto: item.descripcion,
+        ancha: item.ancha ?? false,
+        imagen: item.imagen,
+      }))
+    : galeria.map((item) => ({ ...item, imagen: undefined }));
 
   const preguntas = [
     {
@@ -135,6 +224,13 @@ export default async function Nosotros() {
       ),
     },
   ];
+  const preguntasActivas = [
+    ...preguntas,
+    ...preguntasCms.map((item) => ({
+      pregunta: item.pregunta,
+      respuesta: <p>{item.respuesta}</p>,
+    })),
+  ];
 
   return (
     <>
@@ -142,9 +238,19 @@ export default async function Nosotros() {
       {/* TODO(cliente): foto a sangre con next/image (priority, fill, object-cover) y overlay bg-verde/40. */}
       <section
         aria-labelledby="portada-titulo"
-        className="on-dark flex min-h-[80svh] items-center bg-verde py-12 text-crema md:min-h-[90vh]"
+        className="on-dark relative flex min-h-[80svh] items-center bg-verde py-12 text-crema md:min-h-[90vh]"
       >
-        <Container>
+        {contenidoCms?.imagenPortada && (
+          <Image
+            src={urlFor(contenidoCms.imagenPortada).width(2400).height(1350).quality(85).url()}
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className="z-0 object-cover opacity-35"
+          />
+        )}
+        <Container className="relative z-10">
           <div className="mx-auto max-w-3xl text-center">
             <motion.h1
               initial={{ opacity: 0 }}
@@ -153,7 +259,7 @@ export default async function Nosotros() {
               viewport={{ amount: 1, margin: "-20px" }}
               id="portada-titulo"
               className="mt-4 font-serif text-h1">
-              Tu refugio entre las montañas de Manizales
+              {tituloPortada}
             </motion.h1>
             <motion.p
               initial={{ opacity: 0 }}
@@ -161,7 +267,7 @@ export default async function Nosotros() {
               transition={{ duration: 0.5 }}
               viewport={{ amount: 1, margin: "-20px" }}
               className="mx-auto mt-6 max-w-[65ch] opacity-85">
-              Un glamping privado para desconectarte
+              {subtituloPortada}
             </motion.p>
             <motion.div whileHover={{ scale: 1.1 }} transition={{ delay: 0.2 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
               <Link href="/reservas" className={`${claseBoton("primario")} w-full sm:w-auto`}>
@@ -175,6 +281,7 @@ export default async function Nosotros() {
             </motion.div>
           </div>
         </Container>
+        <IndicadorScroll />
       </section>
 
       {/* 2. Quiénes somos */}
@@ -189,16 +296,24 @@ export default async function Nosotros() {
           >
             <p className="text-overline font-medium text-terracota-oscuro">QUIÉNES SOMOS</p>
             <h2 id="nosotros-titulo" className="mt-2 font-serif text-h2 text-verde">
-              Un lugar hecho para descansar
+              {tituloHistoria}
             </h2>
             <div className="mt-6 max-w-[65ch] space-y-4">
-              <p>
-                Lauburu nació del deseo de compartir la calma de la montaña caldense. En la Vereda
-                Cuchilla del Salado, a las afueras de Manizales, creamos un espacio íntimo para que
-                despiertes con la niebla sobre las montañas y termines el día en silencio, rodeado
-                de naturaleza.
-              </p>
-              <p>Aquí no hay prisa: solo tú, tu gente y el paisaje cafetero.</p>
+              {contenidoHistoria ? (
+                contenidoHistoria.split(/\n+/).filter(Boolean).map((parrafo: string) => (
+                  <p key={parrafo}>{parrafo}</p>
+                ))
+              ) : (
+                <>
+                  <p>
+                    Lauburu nació del deseo de compartir la calma de la montaña caldense. En la Vereda
+                    Cuchilla del Salado, a las afueras de Manizales, creamos un espacio íntimo para que
+                    despiertes con la niebla sobre las montañas y termines el día en silencio, rodeado
+                    de naturaleza.
+                  </p>
+                  <p>Aquí no hay prisa: solo tú, tu gente y el paisaje cafetero.</p>
+                </>
+              )}
             </div>
             <motion.div whileHover={{ background: "bg-niebla" }} className="mt-8">
               <a href="#alojamiento" className={`${claseBoton("texto")} mt-6 inline-block`}>
@@ -212,10 +327,22 @@ export default async function Nosotros() {
             transition={{ duration: 0.5 }}
             viewport={{ amount: 1, margin: "10px" }}
           >
-            <FotoPendiente
-              descripcion="Los anfitriones frente al glamping"
-              className="aspect-4/5 md:order-last md:aspect-3/2"
-            />
+            {contenidoCms?.historiaImagen ? (
+              <div className="relative aspect-4/5 overflow-hidden rounded-card md:order-last md:aspect-3/2">
+                <Image
+                  src={urlFor(contenidoCms.historiaImagen).width(1200).height(800).quality(85).url()}
+                  alt="Los anfitriones frente al glamping"
+                  fill
+                  sizes="(max-width: 768px) 100vw, 50vw"
+                  className="object-cover"
+                />
+              </div>
+            ) : (
+              <FotoPendiente
+                descripcion="Los anfitriones frente al glamping"
+                className="aspect-4/5 md:order-last md:aspect-3/2"
+              />
+            )}
           </motion.div>
         </div>
       </Seccion>
@@ -230,28 +357,21 @@ export default async function Nosotros() {
         />
         <Tarjeta className="grid gap-3 lg:grid-cols-12">
           <div className="space-y-1 lg:col-span-7">
-            <motion.div
-              initial={{ opacity: 0, x: 20 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.4 }}
-              viewport={{ amount: 0.5 }}
-            >
-              <FotoPendiente
-                descripcion="Vista general del glamping con las montañas al fondo"
-                className="aspect-3/2"
-              />
-            </motion.div>
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4 }}
-              viewport={{ amount: 0.5, margin: "-40px" }}
-              className="grid grid-cols-4 gap-2"
-            >
-              {["Jacuzzi", "Malla", "Ventanal", "Interior"].map((foto) => (
-                <FotoPendiente key={foto} descripcion={foto} className="aspect-square" />
-              ))}
-            </motion.div>
+            {fotosAlojamiento.length ? (
+              <AlojamientoCarrusel fotos={fotosAlojamiento} />
+            ) : (
+              <>
+                <FotoPendiente
+                  descripcion="Vista general del glamping con las montañas al fondo"
+                  className="aspect-3/2"
+                />
+                <div className="grid grid-cols-4 gap-2">
+                  {["Jacuzzi", "Malla", "Ventanal", "Interior"].map((foto) => (
+                    <FotoPendiente key={foto} descripcion={foto} className="aspect-square" />
+                  ))}
+                </div>
+              </>
+            )}
           </div>
           <div className="flex flex-col justify-between gap-6 lg:col-span-5 lg:border-l lg:border-niebla lg:pl-6">
             <div>
@@ -272,7 +392,7 @@ export default async function Nosotros() {
               </motion.p>
               <p className="mt-6 text-overline font-medium text-terracota-oscuro">INCLUIDO</p>
               <ul className="mt-3 space-y-2">
-                {incluidos.map((item) => (
+                {inclusionesActivas.map((item) => (
                   <motion.li
                     initial={{ opacity: 0, x: 50 }}
                     whileInView={{ opacity: 1, x: 0 }}
@@ -496,11 +616,18 @@ export default async function Nosotros() {
             viewport={{ amount: 0.6 }}
             transition={{ duration: 0.4 }}
           >
-            {experiencias
-              .map((e) => ({ ...e, enlace: e.enlace }))
-              .map(({ titulo, texto, foto, tipo, enlace }) => (
+            {experienciasActivas
+              .map(({ titulo, texto, foto, tipo, enlace, imagen }) => (
                 <Tarjeta key={titulo} borde="miel">
-                  <FotoPendiente descripcion={foto} className="aspect-3/2" />
+                  {imagen ? (
+                    <ImagenAmpliable
+                      src={urlFor(imagen).width(1200).height(800).quality(85).url()}
+                      srcCompleta={urlFor(imagen).width(2400).quality(90).url()}
+                      alt={foto}
+                    />
+                  ) : (
+                    <FotoPendiente descripcion={foto} className="aspect-3/2" />
+                  )}
                   <div className="mt-4 flex items-start justify-between gap-4">
                     <h3 className="font-serif text-h3 text-verde">{titulo}</h3>
                     <Chip tipo={tipo} />
@@ -534,12 +661,31 @@ export default async function Nosotros() {
           viewport={{ amount: 0.2, margin: "-70px" }}
         >
           <div className="grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-4">
-            {galeria.map(({ foto, ancha }) => (
-              <FotoPendiente
-                key={foto}
-                descripcion={foto}
-                className={ancha ? "col-span-2" : "aspect-4/5"}
-              />
+            {galeriaActiva.map(({ foto, ancha, imagen }) => (
+              imagen ? (
+                <ImagenAmpliable
+                  key={foto}
+                  src={urlFor(imagen)
+                    .width(ancha ? 1600 : 900)
+                    .height(ancha ? 900 : 1100)
+                    .quality(85)
+                    .url()}
+                  srcCompleta={urlFor(imagen).width(2400).quality(90).url()}
+                  alt={foto}
+                  className={ancha ? "col-span-2 aspect-video" : "aspect-4/5"}
+                  sizes={
+                    ancha
+                      ? "(max-width: 768px) 100vw, 66vw"
+                      : "(max-width: 768px) 50vw, 33vw"
+                  }
+                />
+              ) : (
+                <FotoPendiente
+                  key={foto}
+                  descripcion={foto}
+                  className={ancha ? "col-span-2 aspect-video" : "aspect-4/5"}
+                />
+              )
             ))}
           </div>
         </motion.div>
@@ -645,7 +791,7 @@ export default async function Nosotros() {
           centrado
         />
         <div className="mx-auto max-w-3xl">
-          <Faq preguntas={preguntas} />
+          <Faq preguntas={preguntasActivas} />
         </div>
       </Seccion>
 

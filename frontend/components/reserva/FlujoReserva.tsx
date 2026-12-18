@@ -26,6 +26,7 @@ import type {
   TipoDocumentoMenor,
 } from "@lauburu/backend/reservas";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import {
   cabalgataDeEstadia,
   capturarPagoReserva,
@@ -37,6 +38,7 @@ import {
 } from "@/app/reservas/acciones";
 import { Calendario } from "./Calendario";
 import { enlaceWhatsApp } from "@/lib/sitio";
+import type { FotoPrincipalSanity } from "@/lib/sanity";
 import * as motion from "motion/react-client";
 import { CapaCarga } from "@/components/Cargador";
 import { Container } from "@/components/Container";
@@ -505,25 +507,25 @@ function Desglose({ cot, trm }: { cot: Cotizacion; trm: number | null }) {
 
 function Resumen({
   config,
+  fotoGlamping,
   llegada,
   salida,
   huespedes,
   adicionales,
   mascotas,
   cot,
-  totalMostrado,
   trm,
   conDesglose,
   children,
 }: {
   config: ConfigFlujo;
+  fotoGlamping: FotoPrincipalSanity | null;
   llegada?: string;
   salida?: string;
   huespedes: number;
   adicionales: Adicionales;
   mascotas: number;
   cot: Cotizacion | null;
-  totalMostrado: number | undefined;
   trm: Trm | null;
   conDesglose: boolean;
   children?: React.ReactNode;
@@ -533,7 +535,19 @@ function Resumen({
       aria-labelledby="resumen-titulo"
       className="rounded-card border border-niebla bg-blanco p-5 md:p-4 lg:sticky lg:top-24"
     >
-      <FotoPendiente descripcion="Vista del glamping" className="aspect-3/2" />
+      {fotoGlamping ? (
+        <div className="relative aspect-3/2 overflow-hidden rounded-card">
+          <Image
+            src={fotoGlamping.src}
+            alt={fotoGlamping.alt}
+            fill
+            sizes="(max-width: 1024px) 100vw, 25vw"
+            className="object-cover"
+          />
+        </div>
+      ) : (
+        <FotoPendiente descripcion="Vista del glamping" className="aspect-3/2" />
+      )}
       <h2 id="resumen-titulo" className="mt-4 font-serif text-h3 text-verde">
         Resumen de tu reserva
       </h2>
@@ -573,7 +587,7 @@ function Resumen({
               <p className="flex items-baseline justify-between gap-4">
                 <span className="font-medium text-verde">Total</span>
                 <span className="text-h3 font-bold text-verde">
-                  <Precio cop={totalMostrado ?? cot.total} trm={trm?.valor ?? null} />
+                  <Precio cop={cot.total} trm={trm?.valor ?? null} />
                 </span>
               </p>
               {cot.descuento && (
@@ -956,6 +970,7 @@ function CampoCodigo({
 
 export function FlujoReserva({
   config,
+  fotoGlamping,
   tiposDocumentoAdulto,
   tiposDocumentoMenor,
   trm,
@@ -964,6 +979,7 @@ export function FlujoReserva({
   bold,
 }: {
   config: ConfigFlujo;
+  fotoGlamping: FotoPrincipalSanity | null;
   /** TIPOS_DOCUMENTO_* de backend/src/reservas.ts (el cliente no puede importar ese módulo). */
   tiposDocumentoAdulto: Readonly<Record<TipoDocumentoAdulto, string>>;
   tiposDocumentoMenor: Readonly<Record<TipoDocumentoMenor, string>>;
@@ -981,8 +997,6 @@ export function FlujoReserva({
   const [huespedes, setHuespedes] = useState(
     Math.min(config.huespedesIncluidos, config.maxHuespedes),
   );
-  const [valorInicial, setValorInicial] = useState<number | null>(null);
-  const adicionalesEnValorInicial = useRef<string | null>(null);
   // Solo cuentan con el grupo base completo; si baja de maxHuespedes se descartan.
   const [adicionalesElegidos, setAdicionales] = useState<Adicionales>(SIN_ADICIONALES);
   const [mascotas, setMascotas] = useState(0);
@@ -1026,7 +1040,6 @@ export function FlujoReserva({
 
   // Cotización en el servidor cada vez que cambian fechas o huéspedes.
   const { adultos, ninos, menores } = adicionales;
-  const firmaAdicionalesElegidos = `${adicionalesElegidos.adultos}:${adicionalesElegidos.ninos}:${adicionalesElegidos.menores}`;
   useEffect(() => {
     if (!llegada || !salida) {
       setCotizacion(null);
@@ -1059,14 +1072,6 @@ export function FlujoReserva({
           return;
         }
         setCotizacion(r);
-        if (
-          r.ok &&
-          adicionalesEnValorInicial.current !== null &&
-          adicionalesEnValorInicial.current !== firmaAdicionalesElegidos
-        ) {
-          setValorInicial(r.total);
-          adicionalesEnValorInicial.current = firmaAdicionalesElegidos;
-        }
       })
       .catch(
         () => vigente && setAviso("No pudimos calcular el precio. Intenta de nuevo en un momento."),
@@ -1085,7 +1090,6 @@ export function FlujoReserva({
     mascotas,
     codigo,
     cabalgata,
-    firmaAdicionalesElegidos,
   ]);
 
   // Días, turnos y cupos de la cabalgata para la estadía y el grupo elegidos.
@@ -1138,8 +1142,6 @@ export function FlujoReserva({
 
   function cambiarFechas(l?: string, s?: string) {
     setAviso(null);
-    setValorInicial(null);
-    adicionalesEnValorInicial.current = null;
     // Otra estadía: la cabalgata elegida ya no aplica.
     setCabalgata(null);
     setErrorCabalgata(null);
@@ -2099,13 +2101,13 @@ export function FlujoReserva({
           <div className="lg:col-span-4">
             <Resumen
               config={config}
+              fotoGlamping={fotoGlamping}
               llegada={llegada}
               salida={salida}
               huespedes={huespedes}
               adicionales={adicionales}
               mascotas={mascotas}
               cot={cot}
-              totalMostrado={paso === 2 ? (valorInicial ?? cot?.total) : cot?.total}
               trm={trm}
               conDesglose={paso === 1}
             >
@@ -2116,10 +2118,6 @@ export function FlujoReserva({
                     disabled={!cot || cotizando}
                     onClick={() => {
                       if (!cot) return;
-                      const totalInicial = cot.total;
-                      setValorInicial(totalInicial);
-                      adicionalesEnValorInicial.current = firmaAdicionalesElegidos;
-                      console.log(totalInicial);
                       void irA(2);
                     }}
                     className={`${claseBoton("primario")} w-full hover:scale-105 duration-300 transition-all`}

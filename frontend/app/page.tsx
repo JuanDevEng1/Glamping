@@ -621,9 +621,11 @@ export default async function Nosotros() {
                 <Tarjeta key={titulo} borde="miel">
                   {imagen ? (
                     <ImagenAmpliable
-                      src={urlFor(imagen).width(1200).height(800).quality(85).url()}
+                      src={urlFor(imagen).width(1200).quality(85).url()}
                       srcCompleta={urlFor(imagen).width(2400).quality(90).url()}
                       alt={foto}
+                      className="aspect-4/3"
+                      objectPosition="top"
                     />
                   ) : (
                     <FotoPendiente descripcion={foto} className="aspect-3/2" />

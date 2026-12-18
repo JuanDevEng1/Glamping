@@ -10,11 +10,15 @@
   },
   "dependencies": {
     "@lauburu/backend": "*",
+    "@sanity/image-url": "^2.2.0",
+    "@sanity/vision": "^7.1.0",
     "lucide-react": "^1.61.0",
     "motion": "^15.0.2",
     "next": "~16.4.6",
-    "react": "19.1.0",
-    "react-dom": "19.1.0",
+    "next-sanity": "^13.5.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sanity": "^7.1.0",
     "three": "^0.187.0"
   },
   "devDependencies": {

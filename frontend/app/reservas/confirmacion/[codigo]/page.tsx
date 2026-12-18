@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { obtenerConfiguracion } from "@lauburu/backend/db";
 import { obtenerReservaPublica } from "@lauburu/backend/reservas";
@@ -16,6 +17,7 @@ import { PasosReserva } from "@/components/reserva/FlujoReserva";
 import { FotoPendiente, Tarjeta, claseBoton } from "@/components/ui";
 import { formatoFecha, formatoFechaCorta, formatoHora, formatoPrecio } from "@/lib/formato";
 import { enlaceWhatsApp } from "@/lib/sitio";
+import { obtenerFotoPrincipalAlojamiento } from "@/lib/sanity";
 
 // Paso 5. Solo muestra "confirmada" si la BD lo dice: el estado lo cambia únicamente el
 // webhook de la pasarela, nunca esta página ni la página de retorno.
@@ -32,9 +34,10 @@ export default async function ConfirmacionReserva({
   params: Promise<{ codigo: string }>;
 }) {
   const { codigo } = await params;
-  const [reserva, config] = await Promise.all([
+  const [reserva, config, fotoGlamping] = await Promise.all([
     obtenerReservaPublica(codigo),
     obtenerConfiguracion(),
+    obtenerFotoPrincipalAlojamiento(),
   ]);
   // Un bloqueo de mantenimiento no es una reserva de un huésped: no tiene página.
   if (!reserva || reserva.origen === "mantenimiento") notFound();
@@ -119,7 +122,19 @@ export default async function ConfirmacionReserva({
             <Tarjeta>
               <h2 className="font-serif text-h3 text-verde">Resumen de la reserva</h2>
               <div className="mt-4 grid gap-6 sm:grid-cols-3">
-                <FotoPendiente descripcion="Vista del glamping" className="aspect-3/2" />
+                {fotoGlamping ? (
+                  <div className="relative aspect-3/2 overflow-hidden rounded-card">
+                    <Image
+                      src={fotoGlamping.src}
+                      alt={fotoGlamping.alt}
+                      fill
+                      sizes="(max-width: 640px) 100vw, 33vw"
+                      className="object-cover"
+                    />
+                  </div>
+                ) : (
+                  <FotoPendiente descripcion="Vista del glamping" className="aspect-3/2" />
+                )}
                 <dl className="grid gap-4 text-small sm:col-span-2 sm:grid-cols-2">
                   <div>
                     <dt className="font-medium text-verde">Fechas</dt>

@@ -1,0 +1,1 @@
+ALTER TABLE "ajustes_fecha" ADD CONSTRAINT "ajustes_fecha_precio" CHECK ("ajustes_fecha"."precio" is null or "ajustes_fecha"."precio" > 0);

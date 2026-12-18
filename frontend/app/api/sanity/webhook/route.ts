@@ -5,32 +5,38 @@ import { sanityClient } from "@/lib/sanity";
 
 function firmaValida(payload: string, firma: string | null) {
   const secreto = process.env.SANITY_WEBHOOK_SECRET;
-  if (!secreto || !firma?.startsWith("sha256=")) return false;
-  const esperada = `sha256=${createHmac("sha256", secreto).update(payload).digest("hex")}`;
+  const partes = firma?.match(/^t=(\d+),v1=([A-Za-z0-9_-]+)$/);
+  if (!secreto || !partes) return false;
+  const [, timestamp, firmaRecibida] = partes;
+  const esperada = createHmac("sha256", secreto)
+    .update(`${timestamp}.${payload}`)
+    .digest("base64url");
   const a = Buffer.from(esperada);
-  const b = Buffer.from(firma);
+  const b = Buffer.from(firmaRecibida);
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
 export async function POST(request: Request) {
   const payload = await request.text();
-  if (!firmaValida(payload, request.headers.get("x-sanity-webhook-signature"))) {
+  if (!firmaValida(payload, request.headers.get("sanity-webhook-signature"))) {
     return NextResponse.json({ error: "firma_invalida" }, { status: 401 });
   }
 
   try {
-    const [configuracion, temporadas, festivos, ajustesFecha] = await Promise.all([
-      sanityClient.fetch(`*[_type == "configuracionGlamping"][0]`),
-      sanityClient.fetch(`*[_type == "temporada"]{nombre,fechaInicio,fechaFin,precioNoche,precioPersonaExtra,minimoNoches}`),
-      sanityClient.fetch(`*[_type == "festivo"]{fecha,nombre}`),
-      sanityClient.fetch(`*[_type == "ajusteFecha"]{fecha,precio,especial,bloqueada,motivo}`),
-    ]);
+    await sincronizarDatosSanity(async () => {
+      const [configuracion, temporadas, festivos, ajustesFecha] = await Promise.all([
+        sanityClient.fetch(`*[_id == "configuracionGlamping"][0]`),
+        sanityClient.fetch(`*[_type == "temporada"]{nombre,fechaInicio,fechaFin,precioNoche,precioPersonaExtra,minimoNoches}`),
+        sanityClient.fetch(`*[_type == "festivo"]{fecha,nombre}`),
+        sanityClient.fetch(`*[_type == "ajusteFecha"]{fecha,precio,especial,bloqueada,motivo}`),
+      ]);
 
-    await sincronizarDatosSanity({
-      configuracion: configuracion ?? null,
-      temporadas: temporadas ?? [],
-      festivos: festivos ?? [],
-      ajustesFecha: ajustesFecha ?? [],
+      return {
+        configuracion: configuracion ?? null,
+        temporadas: temporadas ?? [],
+        festivos: festivos ?? [],
+        ajustesFecha: ajustesFecha ?? [],
+      };
     });
 
     return NextResponse.json({ ok: true });

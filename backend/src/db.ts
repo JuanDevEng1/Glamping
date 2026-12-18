@@ -105,13 +105,17 @@ export const festivos = pgTable("festivos", {
  * Ajuste de una noche concreta: fecha especial (precioFechaEspecial), precio propio o bloqueo.
  * Un precio propio gana sobre `especial`.
  */
-export const ajustesFecha = pgTable("ajustes_fecha", {
-  fecha: date({ mode: "string" }).primaryKey(),
-  precio: integer(),
-  especial: boolean().notNull().default(false),
-  bloqueada: boolean().notNull().default(false),
-  motivo: text(),
-});
+export const ajustesFecha = pgTable(
+  "ajustes_fecha",
+  {
+    fecha: date({ mode: "string" }).primaryKey(),
+    precio: integer(),
+    especial: boolean().notNull().default(false),
+    bloqueada: boolean().notNull().default(false),
+    motivo: text(),
+  },
+  (t) => [check("ajustes_fecha_precio", sql`${t.precio} is null or ${t.precio} > 0`)],
+);
 
 /**
  * Códigos de descuento por porcentaje (solo reservas del glamping). Se crean con

@@ -99,6 +99,13 @@
       "when": 1797500000000,
       "tag": "0013_acompanantes_documentos",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797625863509,
+      "tag": "0014_ajustes_fecha_precio_positivo",
+      "breakpoints": true
     }
   ]
 }

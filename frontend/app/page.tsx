@@ -21,8 +21,8 @@ import {
   claseBoton,
 } from "@/components/ui";
 import { enlaceMapa, enlaceMapaEmbebido, enlaceWaze, enlaceWhatsApp, sitio } from "@/lib/sitio";
-import { queries, sanityClient, urlFor } from "@/lib/sanity";
-import type { SanityImageSource } from "@sanity/image-url";
+import { queries, sanityClient, tieneAssetImagen, urlFor } from "@/lib/sanity";
+import type { SanityImageLike } from "@sanity/image-url";
 
 export const metadata: Metadata = {
   description:
@@ -76,12 +76,12 @@ const respuestaPorWhatsApp = (
 type ContenidoSitioCms = {
   titulo?: string;
   subtitulo?: string;
-  imagenPortada?: SanityImageSource;
+  imagenPortada?: SanityImageLike;
   historiaTitulo?: string;
   historia?: string;
-  historiaImagen?: SanityImageSource;
-  fotoPrincipalAlojamiento?: { imagen?: SanityImageSource; descripcion?: string };
-  fotosAlojamiento?: Array<{ imagen?: SanityImageSource; descripcion?: string }>;
+  historiaImagen?: SanityImageLike;
+  fotoPrincipalAlojamiento?: { imagen?: SanityImageLike; descripcion?: string };
+  fotosAlojamiento?: Array<{ imagen?: SanityImageLike; descripcion?: string }>;
 };
 
 export default async function Nosotros() {
@@ -99,11 +99,11 @@ export default async function Nosotros() {
       trmParaCobro(),
       leerSanity<ContenidoSitioCms | null>(queries.contenidoSitio, null),
       leerSanity<Array<{ titulo: string }>>(queries.inclusiones, []),
-      leerSanity<Array<{ titulo: string; descripcion: string; tipo: "incluido" | "extra"; imagen?: SanityImageSource }>>(
+      leerSanity<Array<{ titulo: string; descripcion: string; tipo: "incluido" | "extra"; imagen?: SanityImageLike }>>(
         queries.experiencias,
         [],
       ),
-      leerSanity<Array<{ titulo: string; descripcion: string; ancha?: boolean; imagen?: SanityImageSource }>>(
+      leerSanity<Array<{ titulo: string; descripcion: string; ancha?: boolean; imagen?: SanityImageLike }>>(
         queries.galeria,
         [],
       ),
@@ -117,23 +117,22 @@ export default async function Nosotros() {
   const subtituloPortada = contenidoCms?.subtitulo || "Un glamping privado para desconectarte";
   const tituloHistoria = contenidoCms?.historiaTitulo || "Un lugar hecho para descansar";
   const contenidoHistoria = contenidoCms?.historia;
+  const imagenPortada = contenidoCms?.imagenPortada;
+  const imagenHistoria = contenidoCms?.historiaImagen;
+  const fotoPrincipalAlojamiento = contenidoCms?.fotoPrincipalAlojamiento?.imagen;
   const fotosAlojamiento = [
-    ...(contenidoCms?.fotoPrincipalAlojamiento?.imagen
+    ...(tieneAssetImagen(fotoPrincipalAlojamiento)
       ? [
           {
-            src: urlFor(contenidoCms.fotoPrincipalAlojamiento.imagen)
-              .width(1400)
-              .height(933)
-              .quality(85)
-              .url(),
+            src: urlFor(fotoPrincipalAlojamiento).width(1400).height(933).quality(85).url(),
             alt:
-              contenidoCms.fotoPrincipalAlojamiento.descripcion ||
+              contenidoCms?.fotoPrincipalAlojamiento?.descripcion ||
               "Vista general del glamping con las montañas al fondo",
           },
         ]
       : []),
     ...(contenidoCms?.fotosAlojamiento ?? []).flatMap((foto) =>
-      foto.imagen
+      tieneAssetImagen(foto.imagen)
         ? [
             {
               src: urlFor(foto.imagen).width(1400).height(933).quality(85).url(),
@@ -153,14 +152,14 @@ export default async function Nosotros() {
         foto: item.titulo,
         tipo: item.tipo,
         enlace: { href: "/reservas", texto: "Agrégala al reservar" },
-        imagen: item.imagen,
+        imagen: tieneAssetImagen(item.imagen) ? item.imagen : undefined,
       }))
     : experiencias.map((item) => ({ ...item, imagen: undefined }));
   const galeriaActiva = galeriaCms.length
     ? galeriaCms.map((item) => ({
         foto: item.descripcion,
         ancha: item.ancha ?? false,
-        imagen: item.imagen,
+        imagen: tieneAssetImagen(item.imagen) ? item.imagen : undefined,
       }))
     : galeria.map((item) => ({ ...item, imagen: undefined }));
 
@@ -240,14 +239,19 @@ export default async function Nosotros() {
         aria-labelledby="portada-titulo"
         className="on-dark relative flex min-h-[80svh] items-center bg-verde py-12 text-crema md:min-h-[90vh]"
       >
-        {contenidoCms?.imagenPortada && (
+        {tieneAssetImagen(imagenPortada) ? (
           <Image
-            src={urlFor(contenidoCms.imagenPortada).width(2400).height(1350).quality(85).url()}
+            src={urlFor(imagenPortada).width(2400).height(1350).quality(85).url()}
             alt=""
             fill
             priority
             sizes="100vw"
             className="z-0 object-cover opacity-35"
+          />
+        ) : (
+          <FotoPendiente
+            descripcion="Imagen de portada del glamping"
+            className="absolute inset-0 opacity-35"
           />
         )}
         <Container className="relative z-10">
@@ -256,7 +260,7 @@ export default async function Nosotros() {
               initial={{ opacity: 0 }}
               whileInView={{ opacity: 1 }}
               transition={{ duration: 1 }}
-              viewport={{ amount: 1, margin: "-20px" }}
+              viewport={{ amount: "some", margin: "-20px" }}
               id="portada-titulo"
               className="mt-4 font-serif text-h1">
               {tituloPortada}
@@ -265,7 +269,7 @@ export default async function Nosotros() {
               initial={{ opacity: 0 }}
               whileInView={{ opacity: 1 }}
               transition={{ duration: 0.5 }}
-              viewport={{ amount: 1, margin: "-20px" }}
+              viewport={{ amount: "some", margin: "-20px" }}
               className="mx-auto mt-6 max-w-[65ch] opacity-85">
               {subtituloPortada}
             </motion.p>
@@ -292,7 +296,7 @@ export default async function Nosotros() {
             initial={{ opacity: 0, y: 50 }}
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
-            viewport={{ amount: 1, margin: "-20px" }}
+            viewport={{ amount: "some", margin: "-20px" }}
           >
             <p className="text-overline font-medium text-terracota-oscuro">QUIÉNES SOMOS</p>
             <h2 id="nosotros-titulo" className="mt-2 font-serif text-h2 text-verde">
@@ -325,12 +329,12 @@ export default async function Nosotros() {
             initial={{ opacity: 0, y: 50 }}
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
-            viewport={{ amount: 1, margin: "10px" }}
+            viewport={{ amount: "some", margin: "10px" }}
           >
-            {contenidoCms?.historiaImagen ? (
+            {tieneAssetImagen(imagenHistoria) ? (
               <div className="relative aspect-4/5 overflow-hidden rounded-card md:order-last md:aspect-3/2">
                 <Image
-                  src={urlFor(contenidoCms.historiaImagen).width(1200).height(800).quality(85).url()}
+                  src={urlFor(imagenHistoria).width(1200).height(800).quality(85).url()}
                   alt="Los anfitriones frente al glamping"
                   fill
                   sizes="(max-width: 768px) 100vw, 50vw"
@@ -382,8 +386,8 @@ export default async function Nosotros() {
                 transition={{ duration: 0.4 }}
                 className="font-serif text-h3 text-verde">Tu refugio privado</motion.h3>
               <motion.p
-                initial={{ opacity: 0, x: 50 }}
-                whileInView={{ opacity: 1, x: 0 }}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ margin: "-90px" }}
                 transition={{ duration: 0.4 }}
                 className="mt-3 inline-flex items-center gap-2 rounded-full border border-niebla px-3 py-1 text-small text-verde">
@@ -394,8 +398,8 @@ export default async function Nosotros() {
               <ul className="mt-3 space-y-2">
                 {inclusionesActivas.map((item) => (
                   <motion.li
-                    initial={{ opacity: 0, x: 50 }}
-                    whileInView={{ opacity: 1, x: 0 }}
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ margin: "-90px" }}
                     transition={{ duration: 0.4 }}
                     key={item} className="flex items-center gap-2">
@@ -479,8 +483,8 @@ export default async function Nosotros() {
         </motion.div>
         <div className="mt-4 grid gap-4 md:mt-6 md:grid-cols-2 md:gap-6 lg:grid-cols-4">
           <motion.div
-            initial={{ opacity: 0, x: 10, y: 10 }}
-            whileInView={{ opacity: 1, x: 0, y: 0 }}
+            initial={{ opacity: 0, y: 10 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ amount: 0.8, margin: "-50px" }}
             transition={{ duration: 0.4 }}
           >
@@ -501,8 +505,8 @@ export default async function Nosotros() {
             </Tarjeta>
           </motion.div>
           <motion.div
-            initial={{ opacity: 0, x: -10, y: 10 }}
-            whileInView={{ opacity: 1, x: 0, y: 0 }}
+            initial={{ opacity: 0, y: 10 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ amount: 0.8, margin: "-50px" }}
             transition={{ duration: 0.4 }}
           >
@@ -525,8 +529,8 @@ export default async function Nosotros() {
             </Tarjeta>
           </motion.div>
           <motion.div
-            initial={{ opacity: 0, x: 10, y: -10 }}
-            whileInView={{ opacity: 1, x: 0, y: 0 }}
+            initial={{ opacity: 0, y: -10 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ amount: 0.8, margin: "-50px" }}
             transition={{ duration: 0.4 }}
           >
@@ -547,8 +551,8 @@ export default async function Nosotros() {
             </Tarjeta>
           </motion.div>
           <motion.div
-            initial={{ opacity: 0, x: -10, y: -10 }}
-            whileInView={{ opacity: 1, x: 0, y: 0 }}
+            initial={{ opacity: 0, y: -10 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ amount: 0.8, margin: "-50px" }}
             transition={{ duration: 0.4 }}
           >
@@ -613,7 +617,7 @@ export default async function Nosotros() {
             className="grid gap-4 md:gap-6"
             initial={{ opacity: 0, y: -10 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ amount: 0.6 }}
+            viewport={{ amount: "some" }}
             transition={{ duration: 0.4 }}
           >
             {experienciasActivas
@@ -652,7 +656,7 @@ export default async function Nosotros() {
         <motion.div
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
-          viewport={{ amount: 0.2, margin: "-70px" }}
+          viewport={{ amount: "some", margin: "-70px" }}
           transition={{ duration: 0.4 }}>
           <EncabezadoSeccion id="galeria" overline="Galería" titulo="Así se ve Lauburu" />
         </motion.div>
@@ -660,7 +664,7 @@ export default async function Nosotros() {
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
           transition={{ duration: 0.4 }}
-          viewport={{ amount: 0.2, margin: "-70px" }}
+          viewport={{ amount: "some", margin: "-70px" }}
         >
           <div className="grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-4">
             {galeriaActiva.map(({ foto, ancha, imagen }) => (
@@ -717,8 +721,8 @@ export default async function Nosotros() {
           <Tarjeta className="lg:col-span-5">
             <dl className="divide-y divide-niebla">
               <motion.div className="pb-4"
-                initial={{ opacity: 0, x: 50 }}
-                whileInView={{ opacity: 1, x: 0 }}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ amount: 0.8, margin: "-60px" }}
                 transition={{ duration: 0.4 }}
               >
@@ -728,8 +732,8 @@ export default async function Nosotros() {
                 <dd className="mt-1">{sitio.direccion}</dd>
               </motion.div>
               <motion.div className="py-4"
-                initial={{ opacity: 0, x: 50 }}
-                whileInView={{ opacity: 1, x: 0 }}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ amount: 0.8, margin: "-60px" }}
                 transition={{ duration: 0.4 }}
               >
@@ -742,8 +746,8 @@ export default async function Nosotros() {
                 </dd>
               </motion.div>
               <motion.div className="pt-4"
-                initial={{ opacity: 0, x: 50 }}
-                whileInView={{ opacity: 1, x: 0 }}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ amount: 0.8, margin: "-60px" }}
                 transition={{ duration: 0.4 }}
               >
@@ -817,8 +821,8 @@ export default async function Nosotros() {
           </motion.p>
           <div className="mt-8 flex flex-col items-center gap-6 sm:flex-row sm:justify-evenly">
             <motion.div
-              initial={{ opacity: 0, x: 50 }}
-              whileInView={{ opacity: 1, x: 0 }}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6 }}
               viewport={{ amount: 0.1, margin: "-100px" }}
             >

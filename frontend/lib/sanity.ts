@@ -1,5 +1,10 @@
 import { createClient } from "next-sanity";
-import { createImageUrlBuilder, type SanityImageSource } from "@sanity/image-url";
+import {
+  createImageUrlBuilder,
+  isImageWithAsset,
+  type SanityImageLike,
+  type SanityImageWithAsset,
+} from "@sanity/image-url";
 
 export const projectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID!;
 export const dataset = process.env.NEXT_PUBLIC_SANITY_DATASET || "production";
@@ -15,7 +20,20 @@ export const sanityClient = createClient({
 
 const imageBuilder = createImageUrlBuilder({ projectId, dataset });
 
-export function urlFor(source: SanityImageSource) {
+export function tieneAssetImagen(
+  source: SanityImageLike | null | undefined,
+): source is SanityImageWithAsset<SanityImageLike> {
+  if (!isImageWithAsset(source)) return false;
+  const asset = source.asset;
+
+  return (
+    ("_ref" in asset && typeof asset._ref === "string" && asset._ref.trim().length > 0) ||
+    ("_id" in asset && typeof asset._id === "string" && asset._id.trim().length > 0) ||
+    ("url" in asset && typeof asset.url === "string" && asset.url.trim().length > 0)
+  );
+}
+
+export function urlFor(source: SanityImageWithAsset<SanityImageLike>) {
   return imageBuilder.image(source);
 }
 
@@ -28,12 +46,12 @@ export async function obtenerFotoPrincipalAlojamiento(): Promise<FotoPrincipalSa
   try {
     const contenido = await sanityClient.fetch<{
       fotoPrincipalAlojamiento?: {
-        imagen?: SanityImageSource;
+        imagen?: SanityImageLike;
         descripcion?: string;
       };
-    } | null>(`*[_type == "siteContent"][0]{fotoPrincipalAlojamiento{imagen,descripcion}}`);
+    } | null>(`*[_id == "siteContent"][0]{fotoPrincipalAlojamiento{imagen,descripcion}}`);
     const foto = contenido?.fotoPrincipalAlojamiento;
-    if (!foto?.imagen) return null;
+    if (!tieneAssetImagen(foto?.imagen)) return null;
 
     return {
       src: urlFor(foto.imagen).width(1400).height(933).quality(85).url(),
@@ -46,12 +64,12 @@ export async function obtenerFotoPrincipalAlojamiento(): Promise<FotoPrincipalSa
 }
 
 export const queries = {
-  contenidoSitio: `*[_type == "siteContent"][0]`,
+  contenidoSitio: `*[_id == "siteContent"][0]`,
   galeria: `*[_type == "galeria"] | order(orden asc)`,
   inclusiones: `*[_type == "inclusion"] | order(orden asc)`,
   experiencias: `*[_type == "experiencia"]`,
   preguntas: `*[_type == "preguntaFrecuente"] | order(orden asc)`,
-  configuracion: `*[_type == "configuracionGlamping"][0]`,
+  configuracion: `*[_id == "configuracionGlamping"][0]`,
   temporadas: `*[_type == "temporada"]`,
   festivos: `*[_type == "festivo"]`,
   ajustesFecha: `*[_type == "ajusteFecha"]`,

@@ -140,7 +140,12 @@ export const temporada = defineType({
   fields: [
     defineField({ name: "nombre", title: "Nombre", type: "string", validation: (rule) => rule.required() }),
     defineField({ name: "fechaInicio", title: "Primera noche", type: "date", validation: (rule) => rule.required() }),
-    defineField({ name: "fechaFin", title: "Última noche", type: "date", validation: (rule) => rule.required() }),
+    defineField({
+      name: "fechaFin",
+      title: "Última noche",
+      type: "date",
+      validation: (rule) => rule.required().min(rule.valueOfField("fechaInicio")),
+    }),
     defineField({ name: "precioNoche", title: "Precio propio por noche", type: "number", validation: (rule) => rule.integer().positive() }),
     defineField({ name: "precioPersonaExtra", title: "Precio propio por persona extra", type: "number", validation: (rule) => rule.integer().min(0) }),
     defineField({ name: "minimoNoches", title: "Mínimo de noches", type: "number", initialValue: 1, validation: (rule) => rule.required().integer().min(1) }),

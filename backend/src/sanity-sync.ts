@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { getDb, configuracion, temporadas, festivos, ajustesFecha } from "./db";
 
 export type ConfiguracionSanity = {
@@ -48,11 +49,16 @@ export type DatosSincronizacionSanity = {
   ajustesFecha: AjusteFechaSanity[];
 };
 
-export async function sincronizarDatosSanity(datos: DatosSincronizacionSanity) {
+export async function sincronizarDatosSanity(
+  cargarDatos: () => Promise<DatosSincronizacionSanity>,
+) {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL no está configurada");
 
   const db = getDb();
   await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('lauburu:sanity-sync'))`);
+    const datos = await cargarDatos();
+
     if (datos.configuracion) {
       await tx
         .insert(configuracion)

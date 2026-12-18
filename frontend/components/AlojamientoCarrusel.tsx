@@ -133,26 +133,24 @@ export function AlojamientoCarrusel({
 
       {fotos.length > 1 && (
         <div className="mt-2 grid grid-cols-4 gap-2">
-          {fotos.map(
-            (foto, indice) =>
-              indice !== indiceActivo && (
-                <button
-                  key={`${foto.src}-${indice}`}
-                  type="button"
-                  onClick={() => setIndiceActivo(indice)}
-                  aria-label={`Mostrar foto: ${foto.alt}`}
-                  className="group relative aspect-square cursor-pointer overflow-hidden rounded-card"
-                >
-                  <Image
-                    src={foto.src}
-                    alt=""
-                    fill
-                    sizes="(max-width: 1024px) 25vw, 15vw"
-                    className="object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
-                  />
-                </button>
-              ),
-          )}
+          {fotos.map((foto, indice) => (
+            <button
+              key={`${foto.src}-${indice}`}
+              type="button"
+              onClick={() => setIndiceActivo(indice)}
+              aria-label={`Mostrar foto: ${foto.alt}`}
+              aria-current={indice === indiceActivo ? "true" : undefined}
+              className="group relative aspect-square cursor-pointer overflow-hidden rounded-card"
+            >
+              <Image
+                src={foto.src}
+                alt=""
+                fill
+                sizes="(max-width: 1024px) 25vw, 15vw"
+                className="object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
+              />
+            </button>
+          ))}
         </div>
       )}
     </section>

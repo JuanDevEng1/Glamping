@@ -76,18 +76,20 @@ export function Header() {
       }}
       className={`on-dark sticky top-0 z-50 bg-verde sm:border-b-2 sm:border-b-terracota text-crema transition-shadow duration-200 ease-out ${conScroll ? "shadow-soft" : ""}`}
     >
-      <Container className="flex h-16 items-center justify-between gap-4 md:h-18">
+      <Container className="flex h-16 items-center justify-between gap-2 sm:gap-4 md:h-18">
         <Link
           href="/"
-          className="flex cursor-pointer items-center gap-2 font-serif text-h3 tracking-wide transition-colors duration-200 hover:text-miel"
+          className="flex cursor-pointer items-center gap-1 font-serif text-menu tracking-wide transition-colors duration-200 hover:text-miel sm:gap-2 sm:text-h3"
         >
-          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-crema">
+          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-crema sm:size-10">
             <Image src="/brand/07_isotipo_positivo.png" alt="" width={28} height={28} priority />
           </span>
           LAUBURU
         </Link>
-        <div className="flex items-center gap-2 lg:gap-4">
-          <SelectorMoneda className="hidden lg:inline-flex" />
+        <div className="flex items-center gap-1 sm:gap-2 lg:gap-4">
+          <div className="hidden lg:inline-flex">
+            <SelectorMoneda />
+          </div>
           <Link href="/reservas" className={claseBoton("primario", "compacto")}>
             Reservar
           </Link>

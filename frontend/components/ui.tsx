@@ -27,7 +27,7 @@ const variantesBoton: Record<VarianteBoton, string> = {
 
 const tamanosBoton = {
   normal: "h-12 px-8",
-  compacto: "h-11 px-6 lg:h-12 lg:px-8",
+  compacto: "h-11 px-3 sm:px-6 lg:h-12 lg:px-8",
 };
 
 export function claseBoton(
@@ -239,8 +239,8 @@ export function Faq({
       {preguntas.map(({ pregunta, respuesta }) => (
         <details key={pregunta} className="group">
           <motion.summary
-            initial={{ opacity: 0, x: 50 }}
-            whileInView={{ opacity: 1, x: 0 }}
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ amount: 0.1, margin: "-100px" }}
             transition={{ duration: 0.4 }}
             className="hover:opacity-70! duration-100 flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-4 font-medium text-verde [&::-webkit-details-marker]:hidden">

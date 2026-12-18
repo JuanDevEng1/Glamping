@@ -386,8 +386,8 @@ export default async function Nosotros() {
                 transition={{ duration: 0.4 }}
                 className="font-serif text-h3 text-verde">Tu refugio privado</motion.h3>
               <motion.p
-                initial={{ opacity: 0, x: 50 }}
-                whileInView={{ opacity: 1, x: 0 }}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ margin: "-90px" }}
                 transition={{ duration: 0.4 }}
                 className="mt-3 inline-flex items-center gap-2 rounded-full border border-niebla px-3 py-1 text-small text-verde">
@@ -398,8 +398,8 @@ export default async function Nosotros() {
               <ul className="mt-3 space-y-2">
                 {inclusionesActivas.map((item) => (
                   <motion.li
-                    initial={{ opacity: 0, x: 50 }}
-                    whileInView={{ opacity: 1, x: 0 }}
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ margin: "-90px" }}
                     transition={{ duration: 0.4 }}
                     key={item} className="flex items-center gap-2">
@@ -483,8 +483,8 @@ export default async function Nosotros() {
         </motion.div>
         <div className="mt-4 grid gap-4 md:mt-6 md:grid-cols-2 md:gap-6 lg:grid-cols-4">
           <motion.div
-            initial={{ opacity: 0, x: 10, y: 10 }}
-            whileInView={{ opacity: 1, x: 0, y: 0 }}
+            initial={{ opacity: 0, y: 10 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ amount: 0.8, margin: "-50px" }}
             transition={{ duration: 0.4 }}
           >
@@ -505,8 +505,8 @@ export default async function Nosotros() {
             </Tarjeta>
           </motion.div>
           <motion.div
-            initial={{ opacity: 0, x: -10, y: 10 }}
-            whileInView={{ opacity: 1, x: 0, y: 0 }}
+            initial={{ opacity: 0, y: 10 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ amount: 0.8, margin: "-50px" }}
             transition={{ duration: 0.4 }}
           >
@@ -529,8 +529,8 @@ export default async function Nosotros() {
             </Tarjeta>
           </motion.div>
           <motion.div
-            initial={{ opacity: 0, x: 10, y: -10 }}
-            whileInView={{ opacity: 1, x: 0, y: 0 }}
+            initial={{ opacity: 0, y: -10 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ amount: 0.8, margin: "-50px" }}
             transition={{ duration: 0.4 }}
           >
@@ -551,8 +551,8 @@ export default async function Nosotros() {
             </Tarjeta>
           </motion.div>
           <motion.div
-            initial={{ opacity: 0, x: -10, y: -10 }}
-            whileInView={{ opacity: 1, x: 0, y: 0 }}
+            initial={{ opacity: 0, y: -10 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ amount: 0.8, margin: "-50px" }}
             transition={{ duration: 0.4 }}
           >
@@ -721,8 +721,8 @@ export default async function Nosotros() {
           <Tarjeta className="lg:col-span-5">
             <dl className="divide-y divide-niebla">
               <motion.div className="pb-4"
-                initial={{ opacity: 0, x: 50 }}
-                whileInView={{ opacity: 1, x: 0 }}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ amount: 0.8, margin: "-60px" }}
                 transition={{ duration: 0.4 }}
               >
@@ -732,8 +732,8 @@ export default async function Nosotros() {
                 <dd className="mt-1">{sitio.direccion}</dd>
               </motion.div>
               <motion.div className="py-4"
-                initial={{ opacity: 0, x: 50 }}
-                whileInView={{ opacity: 1, x: 0 }}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ amount: 0.8, margin: "-60px" }}
                 transition={{ duration: 0.4 }}
               >
@@ -746,8 +746,8 @@ export default async function Nosotros() {
                 </dd>
               </motion.div>
               <motion.div className="pt-4"
-                initial={{ opacity: 0, x: 50 }}
-                whileInView={{ opacity: 1, x: 0 }}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ amount: 0.8, margin: "-60px" }}
                 transition={{ duration: 0.4 }}
               >
@@ -821,8 +821,8 @@ export default async function Nosotros() {
           </motion.p>
           <div className="mt-8 flex flex-col items-center gap-6 sm:flex-row sm:justify-evenly">
             <motion.div
-              initial={{ opacity: 0, x: 50 }}
-              whileInView={{ opacity: 1, x: 0 }}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6 }}
               viewport={{ amount: 0.1, margin: "-100px" }}
             >

@@ -10,12 +10,14 @@ export function ImagenAmpliable({
   alt,
   className = "aspect-3/2",
   sizes = "(max-width: 768px) 100vw, 50vw",
+  objectPosition = "center",
 }: {
   src: string;
   srcCompleta: string;
   alt: string;
   className?: string;
   sizes?: string;
+  objectPosition?: "center" | "top";
 }) {
   const dialogo = useRef<HTMLDialogElement>(null);
 
@@ -36,7 +38,7 @@ export function ImagenAmpliable({
           alt={alt}
           fill
           sizes={sizes}
-          className="object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
+          className={`object-cover ${objectPosition === "top" ? "object-top" : "object-center"} transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none`}
         />
       </button>
 

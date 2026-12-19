@@ -106,6 +106,13 @@
       "when": 1797625863509,
       "tag": "0014_ajustes_fecha_precio_positivo",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797693004329,
+      "tag": "0015_tarifas_unificadas",
+      "breakpoints": true
     }
   ]
 }

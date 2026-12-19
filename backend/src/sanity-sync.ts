@@ -60,12 +60,23 @@ export async function sincronizarDatosSanity(
     const datos = await cargarDatos();
 
     if (datos.configuracion) {
+      const tarifas = {
+        precioBase: 420_000,
+        precioAlto: 490_000,
+        precioTemporada: 490_000,
+        precioFechaEspecial: 490_000,
+        precioPersonaExtra: 70_000,
+        precioAdicionalAdulto: 70_000,
+        precioAdicionalNino: 50_000,
+        nocheFestivoAlta: true,
+      };
+      const configuracionNormalizada = { ...datos.configuracion, ...tarifas };
       await tx
         .insert(configuracion)
-        .values({ id: 1, ...datos.configuracion })
+        .values({ id: 1, ...configuracionNormalizada })
         .onConflictDoUpdate({
           target: configuracion.id,
-          set: datos.configuracion,
+          set: configuracionNormalizada,
         });
     }
 
@@ -76,8 +87,8 @@ export async function sincronizarDatosSanity(
           nombre: fila.nombre,
           fechaInicio: fila.fechaInicio,
           fechaFin: fila.fechaFin,
-          precioNoche: fila.precioNoche ?? null,
-          precioPersonaExtra: fila.precioPersonaExtra ?? null,
+          precioNoche: 490_000,
+          precioPersonaExtra: 70_000,
           minimoNoches: fila.minimoNoches,
         })),
       );
@@ -93,8 +104,8 @@ export async function sincronizarDatosSanity(
       await tx.insert(ajustesFecha).values(
         datos.ajustesFecha.map((fila) => ({
           fecha: fila.fecha,
-          precio: fila.precio ?? null,
-          especial: fila.especial,
+          precio: fila.precio !== null && fila.precio !== undefined ? 490_000 : null,
+          especial: fila.especial || (fila.precio !== null && fila.precio !== undefined),
           bloqueada: fila.bloqueada,
           motivo: fila.motivo ?? null,
         })),

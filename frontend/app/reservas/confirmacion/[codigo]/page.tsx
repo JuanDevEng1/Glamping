@@ -175,8 +175,8 @@ export default async function ConfirmacionReserva({
                         {reserva.cabalgata.turno && `, ${formatoHora(reserva.cabalgata.turno)}`}
                       </dd>
                       <dd>
-                        {reserva.cabalgata.personas}{" "}
-                        {reserva.cabalgata.personas === 1 ? "caballo" : "caballos"} ·{" "}
+                        {reserva.cabalgata.caballos}{" "}
+                        {reserva.cabalgata.caballos === 1 ? "caballo" : "caballos"} ·{" "}
                         {formatoPrecio(reserva.cabalgata.totalCop, "COP", null)}
                       </dd>
                     </div>

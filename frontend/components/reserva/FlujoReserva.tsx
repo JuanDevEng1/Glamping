@@ -186,7 +186,7 @@ function mensajeCodigo(motivo?: MotivoCodigoInvalido) {
 
 function mensajeCabalgata(error: "cabalgata_invalida" | "cabalgata_sin_cupo") {
   return error === "cabalgata_sin_cupo"
-    ? "Ya no quedan caballos para todo el grupo ese día. Elige otro día u otra cabalgata."
+    ? "No hay suficientes caballos disponibles ese día. Reduce la cantidad o elige otro día."
     : "La cabalgata que elegiste ya no coincide con tu estadía. Elige otro día u otra cabalgata.";
 }
 
@@ -478,14 +478,14 @@ function Desglose({ cot, trm }: { cot: Cotizacion; trm: number | null }) {
         )}
         {cot.cabalgata && (
           <LineaAdicional
-            texto={`${cot.cabalgata.nombre} · ${cot.cabalgata.personas} ${cot.cabalgata.personas === 1 ? "caballo" : "caballos"}`}
+            texto={`${cot.cabalgata.nombre} · ${cot.cabalgata.caballos} ${cot.cabalgata.caballos === 1 ? "caballo" : "caballos"}`}
             detalle={
               <>
                 {formatoFechaCorta(cot.cabalgata.fecha)}
                 {cot.cabalgata.turno ? `, ${formatoHora(cot.cabalgata.turno)}` : ""}
                 <span className="block">
-                  Cálculo: {cot.cabalgata.personas} ×{" "}
-                  <Precio cop={cot.cabalgata.precioPersona} trm={trm} /> por caballo; tarifa del
+                  Cálculo: {cot.cabalgata.caballos} ×{" "}
+                  <Precio cop={cot.cabalgata.precioCaballo} trm={trm} /> por caballo; tarifa del
                   servicio.
                 </span>
               </>
@@ -680,14 +680,12 @@ export function CuentaRegresiva({
 }
 
 /**
- * Cabalgata opcional para todo el grupo (un caballo por persona): elegir cuál y el día de la
- * estadía. Los cupos y el precio vienen del servidor (obtenerCabalgata) y se vuelven a validar
- * al cotizar.
+ * Cabalgata opcional: elegir el servicio, día y cantidad de caballos. Los cupos y el precio
+ * vienen del servidor (obtenerCabalgata) y se vuelven a validar al cotizar.
  */
 function TarjetaCabalgata({
   info,
   eleccion,
-  menores,
   error,
   cargando,
   trm,
@@ -696,24 +694,23 @@ function TarjetaCabalgata({
 }: {
   info: InfoCabalgata;
   eleccion: EleccionCabalgata | null;
-  menores: number;
   error: string | null;
   cargando: boolean;
   trm: number | null;
   onElegir: (eleccion: EleccionCabalgata) => void;
   onQuitar: () => void;
 }) {
-  const n = info.personas;
-  const caballos = `${n} ${n === 1 ? "caballo" : "caballos"}`;
   const opciones = info.cabalgatas.map((c) => ({
     ...c,
-    disponibles: c.dias.filter((d) => d.turnos.some((t) => t.alcanza)),
+    disponibles: c.dias.filter((d) => d.turnos.some((t) => t.disponible)),
   }));
   const [slug, setSlug] = useState("");
   const [fecha, setFecha] = useState("");
   const [turno, setTurno] = useState("");
+  const [caballos, setCaballos] = useState(1);
   const elegida = opciones.find((c) => c.slug === slug);
   const dia = elegida?.disponibles.find((d) => d.fecha === fecha);
+  const turnoElegido = dia?.turnos.find((t) => t.turno === turno);
   const sinTurnos = dia?.turnos.length === 1 && dia.turnos[0]!.turno === "";
   const agregada = eleccion && info.cabalgatas.find((c) => c.slug === eleccion.servicio);
 
@@ -721,14 +718,16 @@ function TarjetaCabalgata({
     setSlug(valor);
     setFecha("");
     setTurno("");
+    setCaballos(1);
   }
 
   function elegirDia(valor: string) {
     setFecha(valor);
     const libres = elegida?.disponibles
       .find((d) => d.fecha === valor)
-      ?.turnos.filter((t) => t.alcanza);
+      ?.turnos.filter((t) => t.disponible);
     setTurno(libres?.length === 1 ? libres[0]!.turno : "");
+    setCaballos(1);
   }
 
   return (
@@ -740,9 +739,8 @@ function TarjetaCabalgata({
         Cabalgata <span className="font-sans text-small text-cafe">(opcional)</span>
       </h3>
       <p className="mt-2 max-w-[65ch] text-small">
-        Va todo el grupo: {caballos}, uno por persona.
-        {menores > 0 && " Los menores de 4 años no montan ni pagan."} La hora la coordinamos contigo
-        por WhatsApp.
+        Elige cuántos caballos necesitas, según la disponibilidad del día. La hora la coordinamos
+        contigo por WhatsApp.
       </p>
 
       {agregada && eleccion ? (
@@ -750,7 +748,8 @@ function TarjetaCabalgata({
           <IconoTDesign name="check" size={20} strokeWidth={1.5} className="shrink-0 text-verde" />
           <span>
             Agregaste la {agregada.nombre.toLowerCase()} para el {formatoFechaCorta(eleccion.fecha)}
-            {eleccion.turno && ` a las ${formatoHora(eleccion.turno)}`}.
+            {eleccion.turno && ` a las ${formatoHora(eleccion.turno)}`}: {eleccion.caballos}{" "}
+            {eleccion.caballos === 1 ? "caballo" : "caballos"}.
           </span>
           <button type="button" onClick={onQuitar} className={claseBoton("texto")}>
             Quitar
@@ -758,7 +757,7 @@ function TarjetaCabalgata({
         </p>
       ) : opciones.every((c) => c.disponibles.length === 0) ? (
         <p className="mt-4 max-w-[65ch] text-small">
-          No quedan caballos para todo el grupo en tus fechas. Escríbenos por{" "}
+          No hay caballos disponibles en tus fechas. Escríbenos por{" "}
           <a
             href={enlaceWhatsApp("Hola, quiero preguntar por la cabalgata en Lauburu Glamping")}
             target="_blank"
@@ -799,11 +798,7 @@ function TarjetaCabalgata({
                     </span>
                     <span>{c.resumen}</span>
                     <span>
-                      <Precio cop={c.precioPersona} trm={trm} /> por caballo ·{" "}
-                      <strong className="font-medium text-verde">
-                        <Precio cop={n * c.precioPersona} trm={trm} />
-                      </strong>{" "}
-                      para el grupo
+                      <Precio cop={c.precioCaballo} trm={trm} /> por caballo
                     </span>
                     {sinCupo && <span>Sin caballos para tus fechas</span>}
                   </label>
@@ -838,7 +833,7 @@ function TarjetaCabalgata({
                   <label
                     key={t.turno}
                     className={`inline-flex h-11 items-center gap-2 rounded-full border-[1.5px] px-4 text-small ${
-                      t.alcanza
+                      t.disponible
                         ? "cursor-pointer border-verde text-verde transition-colors duration-200 hover:bg-verde-tinte"
                         : "border-niebla opacity-50"
                     } has-checked:bg-verde has-checked:text-crema`}
@@ -848,27 +843,75 @@ function TarjetaCabalgata({
                       name="cabalgata-turno"
                       value={t.turno}
                       checked={turno === t.turno}
-                      disabled={!t.alcanza}
-                      onChange={() => setTurno(t.turno)}
+                      disabled={!t.disponible}
+                      onChange={() => {
+                        setTurno(t.turno);
+                        setCaballos(1);
+                      }}
                       className="sr-only"
                     />
                     {formatoHora(t.turno)}
-                    {!t.alcanza && " · sin caballos para el grupo"}
+                    {!t.disponible && " · sin caballos"}
                   </label>
                 ))}
               </div>
             </fieldset>
           )}
 
+          {turnoElegido?.disponible && (
+            <Campo
+              id="campo-cabalgata-caballos"
+              etiqueta="Cantidad de caballos"
+              className="max-w-xs"
+            >
+              <input
+                type="number"
+                id="campo-cabalgata-caballos"
+                min={1}
+                max={turnoElegido.libres}
+                step={1}
+                value={caballos}
+                onChange={(e) => setCaballos(Number(e.target.value))}
+                className={claseCampo(false)}
+              />
+              <p className="text-small">
+                Hay {turnoElegido.libres} {turnoElegido.libres === 1 ? "caballo" : "caballos"}{" "}
+                disponibles.
+              </p>
+            </Campo>
+          )}
+
           <button
             type="button"
-            disabled={!elegida || !dia || (!sinTurnos && !turno) || cargando}
-            onClick={() => onElegir({ servicio: slug, fecha, turno: sinTurnos ? "" : turno })}
+            disabled={
+              !elegida ||
+              !dia ||
+              !turnoElegido?.disponible ||
+              !Number.isInteger(caballos) ||
+              caballos < 1 ||
+              caballos > (turnoElegido?.libres ?? 0) ||
+              cargando
+            }
+            onClick={() =>
+              onElegir({ servicio: slug, fecha, turno: sinTurnos ? "" : turno, caballos })
+            }
             className={`${claseBoton("secundario")} self-start`}
           >
             {cargando
               ? "Revisando…"
-              : `Agregar para ${n === 1 ? "1 persona" : `las ${n} personas`}`}
+              : !elegida
+                ? "Elige una cabalgata"
+                : !dia
+                  ? "Elige un día"
+                  : !turnoElegido?.disponible
+                    ? "Elige una hora"
+                    : `Agregar ${caballos} ${caballos === 1 ? "caballo" : "caballos"}`}
+            {!cargando && turnoElegido?.disponible && (
+              <>
+                {" · "}
+                <Precio cop={caballos * (elegida?.precioCaballo ?? 0)} trm={trm} />
+              </>
+            )}
           </button>
         </div>
       )}
@@ -1080,37 +1123,22 @@ export function FlujoReserva({
     return () => {
       vigente = false;
     };
-  }, [
-    llegada,
-    salida,
-    huespedesEnReserva,
-    adultos,
-    ninos,
-    menores,
-    mascotas,
-    codigo,
-    cabalgata,
-  ]);
+  }, [llegada, salida, huespedesEnReserva, adultos, ninos, menores, mascotas, codigo, cabalgata]);
 
-  // Días, turnos y cupos de la cabalgata para la estadía y el grupo elegidos.
+  // Días, turnos y cupos disponibles para la estadía.
   useEffect(() => {
     if (!llegada || !salida) {
       setInfoCabalgata(null);
       return;
     }
     let vigente = true;
-    cabalgataDeEstadia({
-      llegada,
-      salida,
-      huespedes: huespedesEnReserva,
-      adicionales: { adultos, ninos, menores },
-    })
+    cabalgataDeEstadia({ llegada, salida })
       .then((info) => vigente && setInfoCabalgata(info))
       .catch(() => vigente && setInfoCabalgata(null));
     return () => {
       vigente = false;
     };
-  }, [llegada, salida, huespedesEnReserva, adultos, ninos, menores, recargaCabalgata]);
+  }, [llegada, salida, recargaCabalgata]);
 
   // Al cambiar de paso: subir y llevar el foco al título (lectores de pantalla).
   useEffect(() => {
@@ -1506,7 +1534,6 @@ export function FlujoReserva({
                   <TarjetaCabalgata
                     info={infoCabalgata}
                     eleccion={cot?.cabalgata ? cabalgata : null}
-                    menores={adicionales.menores}
                     error={errorCabalgata}
                     cargando={cotizando && cabalgata !== null}
                     trm={trmValor}

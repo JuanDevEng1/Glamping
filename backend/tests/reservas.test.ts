@@ -114,7 +114,12 @@ describe("documentos de acompañantes", () => {
     // 4 acompañantes válidos (3 adultos + 1 niño).
     const validos = [
       ...soloAdultos.slice(0, 3),
-      { categoria: "nino" as const, nombre: "Niño Cinco", tipoDocumento: "TI", documento: "1000006" },
+      {
+        categoria: "nino" as const,
+        nombre: "Niño Cinco",
+        tipoDocumento: "TI",
+        documento: "1000006",
+      },
     ];
     expect(validarAcompanantesEstadia(estadia5, validos)).toBeNull();
 
@@ -563,7 +568,7 @@ describe.skipIf(!url)("reservas en BD de pruebas", () => {
     expect(otra).toMatchObject({ ok: true, cotizacion: { descuento: { codigo } } });
   });
 
-  it("una reserva con cabalgata guarda el grupo y suma su precio al total", async () => {
+  it("una reserva guarda los caballos elegidos y los descuenta del cupo", async () => {
     const { getDb, reservas } = await import("../src/db");
     const { crearReservaPendiente, obtenerCabalgata, obtenerReservaPublica } =
       await import("../src/reservas");
@@ -579,7 +584,7 @@ describe.skipIf(!url)("reservas en BD de pruebas", () => {
         llegada,
         salida,
         huespedes: 3,
-        cabalgata: { servicio: SLUG_PRUEBA, fecha: dia, turno: "09:00" },
+        cabalgata: { servicio: SLUG_PRUEBA, fecha: dia, turno: "09:00", caballos: 2 },
       },
       huesped: {
         ...huespedPrueba,
@@ -594,38 +599,38 @@ describe.skipIf(!url)("reservas en BD de pruebas", () => {
       nombre: "Cabalgata de prueba",
       fecha: dia,
       turno: "09:00",
-      personas: 3,
-      precioPersona: 85_000,
-      subtotal: 255_000,
+      caballos: 2,
+      precioCaballo: 85_000,
+      subtotal: 170_000,
     });
-    expect(r.cotizacion.total).toBe(r.cotizacion.baseDescuento + 255_000);
+    expect(r.cotizacion.total).toBe(r.cotizacion.baseDescuento + 170_000);
     const [fila] = await getDb().select().from(reservas).where(eq(reservas.codigo, r.codigo));
     expect(fila).toMatchObject({
       totalCop: r.cotizacion.total,
       cabalgataServicioId: cabalgataId,
       cabalgataFecha: dia,
       cabalgataTurno: "09:00",
-      cabalgataPersonas: 3,
-      cabalgataCop: 255_000,
+      cabalgataPersonas: 2,
+      cabalgataCop: 170_000,
     });
     expect((await obtenerReservaPublica(r.codigo))?.cabalgata).toEqual({
       nombre: "Cabalgata de prueba",
       fecha: dia,
       turno: "09:00",
-      personas: 3,
-      totalCop: 255_000,
+      caballos: 2,
+      totalCop: 170_000,
     });
 
-    // El hold ocupa 3 de los 6 cupos de ese turno.
+    // El hold ocupa 2 de los 6 cupos de ese turno.
     const info = await obtenerCabalgata({ llegada, salida, huespedes: 4 });
     const turno = info?.cabalgatas
       .find((c) => c.slug === SLUG_PRUEBA)
       ?.dias.find((o) => o.fecha === dia)
       ?.turnos.find((t) => t.turno === "09:00");
-    expect(turno).toEqual({ turno: "09:00", libres: 3, alcanza: false });
+    expect(turno).toEqual({ turno: "09:00", libres: 4, disponible: true });
   });
 
-  it("un turno cerrado o pequeño para el grupo no se puede elegir", async () => {
+  it("no se puede elegir un turno cerrado o con menos caballos de los solicitados", async () => {
     const { crearReservaPendiente, obtenerCabalgata } = await import("../src/reservas");
     const { hoyEnBogota } = await import("../src/moneda");
     const { sumarDias } = await import("../src/precios");
@@ -640,8 +645,8 @@ describe.skipIf(!url)("reservas en BD de pruebas", () => {
     const info = await obtenerCabalgata({ llegada, salida, huespedes: 3 });
     const prueba = info?.cabalgatas.find((c) => c.slug === SLUG_PRUEBA);
     expect(prueba?.dias.find((o) => o.fecha === dia)?.turnos).toEqual([
-      { turno: "09:00", libres: 0, alcanza: false },
-      { turno: "15:00", libres: 2, alcanza: false },
+      { turno: "09:00", libres: 0, disponible: false },
+      { turno: "15:00", libres: 2, disponible: true },
     ]);
     for (const turno of ["09:00", "15:00"]) {
       const r = await crearReservaPendiente({
@@ -649,7 +654,7 @@ describe.skipIf(!url)("reservas en BD de pruebas", () => {
           llegada,
           salida,
           huespedes: 3,
-          cabalgata: { servicio: SLUG_PRUEBA, fecha: dia, turno },
+          cabalgata: { servicio: SLUG_PRUEBA, fecha: dia, turno, caballos: 3 },
         },
         huesped: {
           ...huespedPrueba,
@@ -675,7 +680,7 @@ describe.skipIf(!url)("reservas en BD de pruebas", () => {
         llegada,
         salida: sumarDias(llegada, 2),
         huespedes: 2,
-        cabalgata: { servicio: SLUG_PRUEBA, fecha: dia, turno: "15:00" },
+        cabalgata: { servicio: SLUG_PRUEBA, fecha: dia, turno: "15:00", caballos: 2 },
       },
       huesped: huespedPrueba,
     });

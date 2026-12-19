@@ -33,17 +33,17 @@ export const configuracion = pgTable(
     /** Fin de semana y puentes. */
     precioAlto: integer().notNull(),
     /** Temporada alta: noches dentro de una fila de `temporadas` sin precio propio. */
-    precioTemporada: integer().notNull().default(560_000),
+    precioTemporada: integer().notNull().default(490_000),
     /** Fecha especial: noches marcadas como `especial` en `ajustes_fecha` sin precio propio. */
-    precioFechaEspecial: integer().notNull().default(650_000),
+    precioFechaEspecial: integer().notNull().default(490_000),
     /** Precio base por acompañante adicional a los incluidos, por noche. */
     precioPersonaExtra: integer().notNull(),
     /** Máximo de acompañantes sobre el grupo incluido. Los menores cuentan, aunque no pagan. */
     maxAdicionales: integer().notNull().default(4),
     /** Por noche, con desayuno. */
-    precioAdicionalAdulto: integer().notNull().default(90_000),
+    precioAdicionalAdulto: integer().notNull().default(70_000),
     /** Por noche, niños de 4 a 11 años. */
-    precioAdicionalNino: integer().notNull().default(60_000),
+    precioAdicionalNino: integer().notNull().default(50_000),
     /** Por mascota y por noche. Las mascotas no cuentan como huéspedes. */
     precioMascota: integer().notNull().default(50_000),
     maxHuespedes: integer().notNull().default(6),
@@ -55,7 +55,7 @@ export const configuracion = pgTable(
     /** Minutos que se apartan las fechas mientras el huésped paga. */
     minutosHold: integer().notNull().default(20),
     /** Si la noche del propio festivo (ej. lunes → martes) se cobra con tarifa alta. */
-    nocheFestivoAlta: boolean().notNull().default(false),
+    nocheFestivoAlta: boolean().notNull().default(true),
     /** Última TRM conocida (COP por 1 USD): respaldo si datos.gov.co no responde. */
     trmValor: numeric({ precision: 12, scale: 2 }),
     trmFecha: date({ mode: "string" }),
@@ -192,8 +192,8 @@ export const reservas = pgTable(
     codigoDescuentoId: integer().references(() => codigosDescuento.id),
     descuentoCop: integer().notNull().default(0),
     /**
-     * Cabalgata para todo el grupo (opcional). Sus cupos se ocupan mientras la reserva está
-     * activa (confirmada o con hold vigente); `cabalgataCop` ya va incluido en `totalCop`.
+     * Caballos elegidos para la cabalgata (opcional). Sus cupos se ocupan mientras la reserva
+     * está activa (confirmada o con hold vigente); `cabalgataCop` ya va incluido en `totalCop`.
      */
     /** Cuál de las cabalgatas (servicios con slug `cabalgata-…`). */
     cabalgataServicioId: integer().references((): AnyPgColumn => servicios.id),

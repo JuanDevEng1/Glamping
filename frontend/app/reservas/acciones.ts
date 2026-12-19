@@ -10,11 +10,7 @@ import {
   liberarReservaPendiente,
   recibirDocumentoReserva,
 } from "@lauburu/backend/reservas";
-import {
-  capturarPagoPaypal,
-  iniciarPagoBold,
-  iniciarPagoPaypal,
-} from "@lauburu/backend/pagos";
+import { capturarPagoPaypal, iniciarPagoBold, iniciarPagoPaypal } from "@lauburu/backend/pagos";
 import { dentroDelLimite, urlSitio } from "@/lib/limites";
 
 type Estadia = {
@@ -24,8 +20,8 @@ type Estadia = {
   adicionales?: { adultos: number; ninos: number; menores: number };
   /** Código de descuento: el servidor lo valida y calcula el descuento. */
   codigo?: string;
-  /** Cabalgata para todo el grupo: el servidor valida el cupo y pone el precio. */
-  cabalgata?: { servicio: string; fecha: string; turno: string };
+  /** Caballos elegidos; el servidor valida los cupos y calcula el precio. */
+  cabalgata?: { servicio: string; fecha: string; turno: string; caballos: number };
   mascotas?: number;
 };
 
@@ -35,7 +31,7 @@ export async function cotizar(estadia: Estadia) {
 }
 
 /** Cabalgatas para la estadía. Con demasiadas peticiones devuelve null (no se ofrecen). */
-export async function cabalgataDeEstadia(estadia: Estadia) {
+export async function cabalgataDeEstadia(estadia: Pick<Estadia, "llegada" | "salida">) {
   if (!(await dentroDelLimite("cabalgata", "consulta"))) return null;
   return obtenerCabalgata(estadia);
 }

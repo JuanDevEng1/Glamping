@@ -38,7 +38,7 @@ Códigos de descuento (solo reservas del glamping):
   codigo desactivar PROMO15
   codigos                         Lista los códigos con sus usos
 
-Cabalgatas (va todo el grupo, un caballo por persona; se agregan al reservar):
+Cabalgatas (se elige la cantidad de caballos al reservar, según los cupos disponibles):
   cabalgata [--desde AAAA-MM-DD]  Cabalgatas, caballos y precio, y las próximas reservadas
   cabalgata cerrar --fecha AAAA-MM-DD [--servicio cabalgata-… --turno 09:00]
   cabalgata abrir --fecha AAAA-MM-DD [--servicio cabalgata-…]   Vuelve a la capacidad normal

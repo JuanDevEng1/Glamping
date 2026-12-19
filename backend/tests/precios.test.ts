@@ -9,7 +9,6 @@ import {
   clasificarNoche,
   cotizar,
   opcionesCabalgata,
-  personasCabalgata,
   textoPersonas,
   turnoEnEstadia,
   type AjusteFecha,
@@ -145,6 +144,62 @@ describe("clasificarNoche", () => {
       ]),
     });
     expect(clasificarNoche("2026-11-20", d)).toMatchObject({ bloqueada: true });
+  });
+});
+
+describe("tarifas vigentes", () => {
+  const tarifas = datos({
+    config: {
+      precioBase: 420_000,
+      precioAlto: 490_000,
+      precioTemporada: 490_000,
+      precioFechaEspecial: 490_000,
+      precioPersonaExtra: 70_000,
+      precioAdicionalAdulto: 70_000,
+      precioAdicionalNino: 50_000,
+      nocheFestivoAlta: true,
+    },
+    temporadas: [
+      {
+        nombre: "Vacaciones",
+        fechaInicio: "2026-11-10",
+        fechaFin: "2026-11-10",
+        precioNoche: 490_000,
+        precioPersonaExtra: 70_000,
+        minimoNoches: 1,
+      },
+    ],
+    festivos: new Set(["2026-11-16"]),
+    ajustes: new Map([
+      ["2026-11-11", { fecha: "2026-11-11", precio: 490_000, especial: true, bloqueada: false }],
+    ]),
+  });
+
+  it("cobra la misma tarifa de $490.000 en fin de semana, temporada y festivo", () => {
+    expect(clasificarNoche("2026-11-20", tarifas).precio).toBe(490_000);
+    expect(clasificarNoche("2026-11-10", tarifas).precio).toBe(490_000);
+    expect(clasificarNoche("2026-11-16", tarifas).precio).toBe(490_000);
+    expect(clasificarNoche("2026-11-11", tarifas).precio).toBe(490_000);
+    expect(clasificarNoche("2026-11-09", tarifas).precio).toBe(420_000);
+  });
+
+  it("aplica $70.000 por adulto y $50.000 por niño adicional por noche", () => {
+    const r = cotizar(
+      {
+        llegada: "2026-11-09",
+        salida: "2026-11-11",
+        huespedes: 2,
+        adicionales: { adultos: 1, ninos: 1, menores: 0 },
+      },
+      tarifas,
+      HOY,
+    );
+    expect(r).toMatchObject({
+      ok: true,
+      subtotal: 910_000,
+      extraAdicionales: 240_000,
+      total: 1_150_000,
+    });
   });
 });
 
@@ -694,7 +749,7 @@ describe("cabalgata", () => {
   const datosCab = (libres: Record<string, number> = {}): DatosCabalgata => ({
     servicioId: 1,
     nombre: "Cabalgata de prueba",
-    precioPersona: 85_000,
+    precioCaballo: 85_000,
     turnos: ["09:00", "15:00"],
     horaCheckin: "15:00:00",
     horaCheckout: "12:00:00",
@@ -733,38 +788,42 @@ describe("cabalgata", () => {
     expect(ok("2026-11-10", "")).toBe(true);
   });
 
-  it("ofrece los turnos de la estadía e indica si alcanzan para el grupo", () => {
+  it("ofrece turnos con caballos disponibles, sin depender del tamaño del grupo", () => {
     const opciones = opcionesCabalgata(
       "2026-11-10",
       "2026-11-12",
-      4,
       datosCab({ "2026-11-11|09:00": 3 }),
     );
     expect(opciones).toEqual([
-      { fecha: "2026-11-10", turnos: [{ turno: "15:00", libres: 6, alcanza: true }] },
+      { fecha: "2026-11-10", turnos: [{ turno: "15:00", libres: 6, disponible: true }] },
       {
         fecha: "2026-11-11",
         turnos: [
-          { turno: "09:00", libres: 3, alcanza: false },
-          { turno: "15:00", libres: 6, alcanza: true },
+          { turno: "09:00", libres: 3, disponible: true },
+          { turno: "15:00", libres: 6, disponible: true },
         ],
       },
-      { fecha: "2026-11-12", turnos: [{ turno: "09:00", libres: 6, alcanza: true }] },
+      { fecha: "2026-11-12", turnos: [{ turno: "09:00", libres: 6, disponible: true }] },
     ]);
   });
 
-  it("cobra a todo el grupo, sin los menores de 4 años", () => {
-    expect(personasCabalgata(6, { adultos: 2, ninos: 1, menores: 1 })).toBe(9);
+  it("cobra la cantidad de caballos elegida, independiente del grupo", () => {
     const r = agregarCabalgata(
-      base(6, { adultos: 1, ninos: 0, menores: 1 }),
-      { servicio: "cabalgata-prueba", fecha: "2026-11-11", turno: "09:00" },
-      datosCab({ "2026-11-11|09:00": 7 }),
+      base(2),
+      { servicio: "cabalgata-prueba", fecha: "2026-11-11", turno: "09:00", caballos: 5 },
+      datosCab({ "2026-11-11|09:00": 5 }),
     );
     expect(r).toMatchObject({
       ok: true,
-      cabalgata: { fecha: "2026-11-11", turno: "09:00", personas: 7, subtotal: 595_000 },
+      cabalgata: {
+        fecha: "2026-11-11",
+        turno: "09:00",
+        caballos: 5,
+        precioCaballo: 85_000,
+        subtotal: 425_000,
+      },
     });
-    if (r.ok) expect(r.total).toBe(r.baseDescuento + 595_000);
+    if (r.ok) expect(r.total).toBe(r.baseDescuento + 425_000);
   });
 
   it("rechaza un turno fuera de la estadía o que no existe", () => {
@@ -772,31 +831,31 @@ describe("cabalgata", () => {
     expect(
       agregarCabalgata(
         base(),
-        { servicio: "cabalgata-prueba", fecha: "2026-11-10", turno: "09:00" },
+        { servicio: "cabalgata-prueba", fecha: "2026-11-10", turno: "09:00", caballos: 1 },
         datosCab(),
       ),
     ).toEqual(invalida);
     expect(
       agregarCabalgata(
         base(),
-        { servicio: "cabalgata-prueba", fecha: "2026-11-13", turno: "09:00" },
+        { servicio: "cabalgata-prueba", fecha: "2026-11-13", turno: "09:00", caballos: 1 },
         datosCab(),
       ),
     ).toEqual(invalida);
     expect(
       agregarCabalgata(
         base(),
-        { servicio: "cabalgata-prueba", fecha: "2026-11-11", turno: "11:00" },
+        { servicio: "cabalgata-prueba", fecha: "2026-11-11", turno: "11:00", caballos: 1 },
         datosCab(),
       ),
     ).toEqual(invalida);
   });
 
-  it("rechaza si el grupo no cabe en el turno", () => {
+  it("rechaza más caballos que los disponibles en el turno", () => {
     expect(
       agregarCabalgata(
         base(3),
-        { servicio: "cabalgata-prueba", fecha: "2026-11-11", turno: "09:00" },
+        { servicio: "cabalgata-prueba", fecha: "2026-11-11", turno: "09:00", caballos: 3 },
         datosCab({ "2026-11-11|09:00": 2 }),
       ),
     ).toEqual({ ok: false, error: "cabalgata_sin_cupo" });
@@ -814,7 +873,12 @@ describe("cabalgata", () => {
       usosMaximos: null,
       usos: 0,
     };
-    const eleccion = { servicio: "cabalgata-prueba", fecha: "2026-11-11", turno: "15:00" };
+    const eleccion = {
+      servicio: "cabalgata-prueba",
+      fecha: "2026-11-11",
+      turno: "15:00",
+      caballos: 2,
+    };
     const primero = aplicarDescuento(base(), codigo, HOY);
     if (!primero.ok) throw new Error(primero.error);
     const a = agregarCabalgata(primero, eleccion, datosCab());

@@ -42,10 +42,7 @@ const nuevasTemporadas = ANIOS.flatMap(calcularTemporadasAltas).filter(
   (t) => !nombresTemporadas.has(t.nombre),
 );
 if (nuevasTemporadas.length > 0) await db.insert(temporadas).values(nuevasTemporadas);
-await db
-  .update(temporadas)
-  .set({ minimoNoches: 1 })
-  .where(like(temporadas.nombre, "Fin de año%"));
+await db.update(temporadas).set({ minimoNoches: 1 }).where(like(temporadas.nombre, "Fin de año%"));
 console.log(`Temporadas altas: ${nuevasTemporadas.length} nuevas.`);
 
 // Una fecha con ajuste propio (precio o bloqueo) no se modifica.
@@ -57,11 +54,20 @@ await db
 console.log(`Fechas especiales: ${especiales.length} revisadas (las existentes no se modifican).`);
 
 if (process.argv.includes("--ejemplo")) {
-  // Tarifas del glamping; temporada alta, fecha especial y adicionales usan los valores por
-  // defecto de la tabla (560 000, 650 000, 90 000 y 60 000).
+  // Tarifas vigentes: $420.000 entre semana, $490.000 en fechas altas y adicionales
+  // para adultos de $70.000 y niños de $50.000 por noche.
   await db
     .insert(configuracion)
-    .values({ precioBase: 420_000, precioAlto: 490_000, precioPersonaExtra: 60_000 })
+    .values({
+      precioBase: 420_000,
+      precioAlto: 490_000,
+      precioTemporada: 490_000,
+      precioFechaEspecial: 490_000,
+      precioPersonaExtra: 70_000,
+      precioAdicionalAdulto: 70_000,
+      precioAdicionalNino: 50_000,
+      nocheFestivoAlta: true,
+    })
     .onConflictDoNothing();
   console.log("Configuración lista.");
 }

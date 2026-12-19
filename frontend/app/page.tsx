@@ -99,14 +99,17 @@ export default async function Nosotros() {
       trmParaCobro(),
       leerSanity<ContenidoSitioCms | null>(queries.contenidoSitio, null),
       leerSanity<Array<{ titulo: string }>>(queries.inclusiones, []),
-      leerSanity<Array<{ titulo: string; descripcion: string; tipo: "incluido" | "extra"; imagen?: SanityImageLike }>>(
-        queries.experiencias,
-        [],
-      ),
-      leerSanity<Array<{ titulo: string; descripcion: string; ancha?: boolean; imagen?: SanityImageLike }>>(
-        queries.galeria,
-        [],
-      ),
+      leerSanity<
+        Array<{
+          titulo: string;
+          descripcion: string;
+          tipo: "incluido" | "extra";
+          imagen?: SanityImageLike;
+        }>
+      >(queries.experiencias, []),
+      leerSanity<
+        Array<{ titulo: string; descripcion: string; ancha?: boolean; imagen?: SanityImageLike }>
+      >(queries.galeria, []),
       leerSanity<Array<{ pregunta: string; respuesta: string }>>(queries.preguntas, []),
     ]);
   const trmValor = trm?.valor ?? null;
@@ -262,7 +265,8 @@ export default async function Nosotros() {
               transition={{ duration: 1 }}
               viewport={{ amount: "some", margin: "-20px" }}
               id="portada-titulo"
-              className="mt-4 font-serif text-h1">
+              className="mt-4 font-serif text-h1"
+            >
               {tituloPortada}
             </motion.h1>
             <motion.p
@@ -270,15 +274,25 @@ export default async function Nosotros() {
               whileInView={{ opacity: 1 }}
               transition={{ duration: 0.5 }}
               viewport={{ amount: "some", margin: "-20px" }}
-              className="mx-auto mt-6 max-w-[65ch] opacity-85">
+              className="mx-auto mt-6 max-w-[65ch] opacity-85"
+            >
               {subtituloPortada}
             </motion.p>
-            <motion.div whileHover={{ scale: 1.1 }} transition={{ delay: 0.2 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <motion.div
+              whileHover={{ scale: 1.1 }}
+              transition={{ delay: 0.2 }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+            >
               <Link href="/reservas" className={`${claseBoton("primario")} w-full sm:w-auto`}>
                 Ver disponibilidad
               </Link>
             </motion.div>
-            <motion.div whileHover={{ scale: 1.1 }} transition={{ delay: 0.1 }} className="mt-8 flex flex-col items-center gap-6 sm:flex-row sm:justify-center">
+            <motion.div
+              whileHover={{ scale: 1.1 }}
+              transition={{ delay: 0.1 }}
+              className="mt-8 flex flex-col items-center gap-6 sm:flex-row sm:justify-center"
+            >
               <a href="#como-llegar" className={claseBoton("textoSobreVerde")}>
                 Cómo llegar
               </a>
@@ -304,16 +318,17 @@ export default async function Nosotros() {
             </h2>
             <div className="mt-6 max-w-[65ch] space-y-4">
               {contenidoHistoria ? (
-                contenidoHistoria.split(/\n+/).filter(Boolean).map((parrafo: string) => (
-                  <p key={parrafo}>{parrafo}</p>
-                ))
+                contenidoHistoria
+                  .split(/\n+/)
+                  .filter(Boolean)
+                  .map((parrafo: string) => <p key={parrafo}>{parrafo}</p>)
               ) : (
                 <>
                   <p>
-                    Lauburu nació del deseo de compartir la calma de la montaña caldense. En la Vereda
-                    Cuchilla del Salado, a las afueras de Manizales, creamos un espacio íntimo para que
-                    despiertes con la niebla sobre las montañas y termines el día en silencio, rodeado
-                    de naturaleza.
+                    Lauburu nació del deseo de compartir la calma de la montaña caldense. En la
+                    Vereda Cuchilla del Salado, a las afueras de Manizales, creamos un espacio
+                    íntimo para que despiertes con la niebla sobre las montañas y termines el día en
+                    silencio, rodeado de naturaleza.
                   </p>
                   <p>Aquí no hay prisa: solo tú, tu gente y el paisaje cafetero.</p>
                 </>
@@ -384,13 +399,17 @@ export default async function Nosotros() {
                 whileInView={{ opacity: 1 }}
                 viewport={{ margin: "-90px" }}
                 transition={{ duration: 0.4 }}
-                className="font-serif text-h3 text-verde">Tu refugio privado</motion.h3>
+                className="font-serif text-h3 text-verde"
+              >
+                Tu refugio privado
+              </motion.h3>
               <motion.p
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ margin: "-90px" }}
                 transition={{ duration: 0.4 }}
-                className="mt-3 inline-flex items-center gap-2 rounded-full border border-niebla px-3 py-1 text-small text-verde">
+                className="mt-3 inline-flex items-center gap-2 rounded-full border border-niebla px-3 py-1 text-small text-verde"
+              >
                 <IconoTDesign name="usergroup" size={16} strokeWidth={1.5} />
                 Hasta {maximo} personas
               </motion.p>
@@ -402,7 +421,9 @@ export default async function Nosotros() {
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ margin: "-90px" }}
                     transition={{ duration: 0.4 }}
-                    key={item} className="flex items-center gap-2">
+                    key={item}
+                    className="flex items-center gap-2"
+                  >
                     <IconoTDesign
                       name="check"
                       size={20}
@@ -420,7 +441,8 @@ export default async function Nosotros() {
               whileInView={{ opacity: 1 }}
               viewport={{ margin: "-90px" }}
               transition={{ duration: 0.4 }}
-              className="flex flex-col gap-4 border-t border-niebla pt-6 sm:flex-row sm:items-center sm:justify-between lg:flex-col lg:items-start">
+              className="flex flex-col gap-4 border-t border-niebla pt-6 sm:flex-row sm:items-center sm:justify-between lg:flex-col lg:items-start"
+            >
               {config ? (
                 <p>
                   <span className="block text-small">Desde</span>
@@ -455,7 +477,8 @@ export default async function Nosotros() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ amount: 0.8, margin: "-50px" }}
           transition={{ duration: 0.4 }}
-          className="flex items-start gap-4 rounded-card border border-miel bg-gray-200 p-5 md:p-6">
+          className="flex items-start gap-4 rounded-card border border-miel bg-gray-200 p-5 md:p-6"
+        >
           <IconoTDesign
             name="usergroup"
             size={24}
@@ -481,7 +504,7 @@ export default async function Nosotros() {
             )}
           </p>
         </motion.div>
-        <div className="mt-4 grid gap-4 md:mt-6 md:grid-cols-2 md:gap-6 lg:grid-cols-4">
+        <div className="mt-4 grid gap-4 md:mt-6 md:grid-cols-2 md:gap-6">
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -493,7 +516,7 @@ export default async function Nosotros() {
                 <p className="text-overline font-medium text-terracota-oscuro">DOMINGO A JUEVES</p>
                 <h3 className="mt-2 font-serif text-h3 text-verde">Entre semana</h3>
                 <p className="mt-2 text-small">
-                  Noches de domingo a jueves, la opción más tranquila.
+                  Noches de domingo a jueves, excepto festivos y temporada alta.
                 </p>
               </div>
               {config && (
@@ -513,56 +536,11 @@ export default async function Nosotros() {
             <Tarjeta className="flex flex-col justify-between gap-6">
               <div>
                 <p className="text-overline font-medium text-terracota-oscuro">
-                  VIERNES, SÁBADO Y PUENTES
+                  FINES DE SEMANA, TEMPORADAS Y FESTIVOS
                 </p>
-                <h3 className="mt-2 font-serif text-h3 text-verde">Fin de semana</h3>
+                <h3 className="mt-2 font-serif text-h3 text-verde">Tarifa única</h3>
                 <p className="mt-2 text-small">
-                  Noches de viernes y sábado, y la noche anterior a un festivo.
-                </p>
-              </div>
-              {config && (
-                <p className="border-t border-niebla pt-4 font-bold text-verde">
-                  <Precio cop={config.precioAlto} trm={trmValor} />
-                  <span className="font-normal text-cafe"> / noche</span>
-                </p>
-              )}
-            </Tarjeta>
-          </motion.div>
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ amount: 0.8, margin: "-50px" }}
-            transition={{ duration: 0.4 }}
-          >
-            <Tarjeta className="flex flex-col justify-between gap-6">
-              <div>
-                <p className="text-overline font-medium text-terracota-oscuro">VACACIONES</p>
-                <h3 className="mt-2 font-serif text-h3 text-verde">Temporada alta</h3>
-                <p className="mt-2 text-small">
-                  Diciembre y enero, Semana Santa y vacaciones de mitad de año.
-                </p>
-              </div>
-              {config && (
-                <p className="border-t border-niebla pt-4 font-bold text-verde">
-                  <Precio cop={config.precioTemporada} trm={trmValor} />
-                  <span className="font-normal text-cafe"> / noche</span>
-                </p>
-              )}
-            </Tarjeta>
-          </motion.div>
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ amount: 0.8, margin: "-50px" }}
-            transition={{ duration: 0.4 }}
-          >
-            <Tarjeta className="flex flex-col justify-between gap-6">
-              <div>
-                <p className="text-overline font-medium text-terracota-oscuro">NOCHES PUNTUALES</p>
-                <h3 className="mt-2 font-serif text-h3 text-verde">Fecha especial</h3>
-                <p className="mt-2 text-small">
-                  Nochebuena, 31 de diciembre, Día de la Madre, Día del Padre, Amor y Amistad y otras
-                  noches de celebración. Las verás marcadas en el calendario.
+                  Aplica viernes y sábado, puentes, festivos, vacaciones y fechas especiales.
                 </p>
               </div>
               {config && (
@@ -581,8 +559,12 @@ export default async function Nosotros() {
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
           viewport={{ amount: 0.8, margin: "-50px" }}
-          transition={{ duration: 0.4 }}>
-          <Link href="/reservas" className={`${claseBoton("secundario")} mt-8 w-full sm:w-auto hover:scale-110 transition-all duration-100`}>
+          transition={{ duration: 0.4 }}
+        >
+          <Link
+            href="/reservas"
+            className={`${claseBoton("secundario")} mt-8 w-full sm:w-auto hover:scale-110 transition-all duration-100`}
+          >
             Ver calendario
           </Link>
         </motion.div>
@@ -620,32 +602,31 @@ export default async function Nosotros() {
             viewport={{ amount: "some" }}
             transition={{ duration: 0.4 }}
           >
-            {experienciasActivas
-              .map(({ titulo, texto, foto, tipo, enlace, imagen }) => (
-                <Tarjeta key={titulo} borde="miel">
-                  {imagen ? (
-                    <ImagenAmpliable
-                      src={urlFor(imagen).width(1200).quality(85).url()}
-                      srcCompleta={urlFor(imagen).width(2400).quality(90).url()}
-                      alt={foto}
-                      className="aspect-4/3"
-                      objectPosition="top"
-                    />
-                  ) : (
-                    <FotoPendiente descripcion={foto} className="aspect-3/2" />
-                  )}
-                  <div className="mt-4 flex items-start justify-between gap-4">
-                    <h3 className="font-serif text-h3 text-verde">{titulo}</h3>
-                    <Chip tipo={tipo} />
-                  </div>
-                  <p className="mt-2 text-small">{texto}</p>
-                  {enlace && (
-                    <Link href={enlace.href} className={`${claseBoton("texto")} mt-3 inline-block`}>
-                      {enlace.texto}
-                    </Link>
-                  )}
-                </Tarjeta>
-              ))}
+            {experienciasActivas.map(({ titulo, texto, foto, tipo, enlace, imagen }) => (
+              <Tarjeta key={titulo} borde="miel">
+                {imagen ? (
+                  <ImagenAmpliable
+                    src={urlFor(imagen).width(1200).quality(85).url()}
+                    srcCompleta={urlFor(imagen).width(2400).quality(90).url()}
+                    alt={foto}
+                    className="aspect-4/3"
+                    objectPosition="top"
+                  />
+                ) : (
+                  <FotoPendiente descripcion={foto} className="aspect-3/2" />
+                )}
+                <div className="mt-4 flex items-start justify-between gap-4">
+                  <h3 className="font-serif text-h3 text-verde">{titulo}</h3>
+                  <Chip tipo={tipo} />
+                </div>
+                <p className="mt-2 text-small">{texto}</p>
+                {enlace && (
+                  <Link href={enlace.href} className={`${claseBoton("texto")} mt-3 inline-block`}>
+                    {enlace.texto}
+                  </Link>
+                )}
+              </Tarjeta>
+            ))}
           </motion.div>
         </div>
       </Seccion>
@@ -657,7 +638,8 @@ export default async function Nosotros() {
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
           viewport={{ amount: "some", margin: "-70px" }}
-          transition={{ duration: 0.4 }}>
+          transition={{ duration: 0.4 }}
+        >
           <EncabezadoSeccion id="galeria" overline="Galería" titulo="Así se ve Lauburu" />
         </motion.div>
         <motion.div
@@ -667,7 +649,7 @@ export default async function Nosotros() {
           viewport={{ amount: "some", margin: "-70px" }}
         >
           <div className="grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-4">
-            {galeriaActiva.map(({ foto, ancha, imagen }) => (
+            {galeriaActiva.map(({ foto, ancha, imagen }) =>
               imagen ? (
                 <ImagenAmpliable
                   key={foto}
@@ -679,11 +661,7 @@ export default async function Nosotros() {
                   srcCompleta={urlFor(imagen).width(2400).quality(90).url()}
                   alt={foto}
                   className={ancha ? "col-span-2 aspect-video" : "aspect-4/5"}
-                  sizes={
-                    ancha
-                      ? "(max-width: 768px) 100vw, 66vw"
-                      : "(max-width: 768px) 50vw, 33vw"
-                  }
+                  sizes={ancha ? "(max-width: 768px) 100vw, 66vw" : "(max-width: 768px) 50vw, 33vw"}
                 />
               ) : (
                 <FotoPendiente
@@ -691,18 +669,16 @@ export default async function Nosotros() {
                   descripcion={foto}
                   className={ancha ? "col-span-2 aspect-video" : "aspect-4/5"}
                 />
-              )
-            ))}
+              ),
+            )}
           </div>
         </motion.div>
-      </Seccion >
+      </Seccion>
 
       {/* 7. Cómo llegar */}
       <Seccion id="como-llegar" fondo="verdeTinte">
         <EncabezadoSeccion id="como-llegar" overline="Ubicación" titulo="Cómo llegar" />
-        <div
-          className="grid gap-4 md:gap-2 lg:grid-cols-12"
-        >
+        <div className="grid gap-4 md:gap-2 lg:grid-cols-12">
           <motion.div
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
@@ -720,7 +696,8 @@ export default async function Nosotros() {
           </motion.div>
           <Tarjeta className="lg:col-span-5">
             <dl className="divide-y divide-niebla">
-              <motion.div className="pb-4"
+              <motion.div
+                className="pb-4"
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ amount: 0.8, margin: "-60px" }}
@@ -731,7 +708,8 @@ export default async function Nosotros() {
                 </dt>
                 <dd className="mt-1">{sitio.direccion}</dd>
               </motion.div>
-              <motion.div className="py-4"
+              <motion.div
+                className="py-4"
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ amount: 0.8, margin: "-60px" }}
@@ -745,7 +723,8 @@ export default async function Nosotros() {
                   Escríbenos y te compartimos la ruta paso a paso desde Manizales.
                 </dd>
               </motion.div>
-              <motion.div className="pt-4"
+              <motion.div
+                className="pt-4"
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ amount: 0.8, margin: "-60px" }}
@@ -809,14 +788,18 @@ export default async function Nosotros() {
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
             viewport={{ amount: 0.1, margin: "-100px" }}
-            id="reserva-final-titulo" className="font-serif text-h2 text-verde">
+            id="reserva-final-titulo"
+            className="font-serif text-h2 text-verde"
+          >
             ¿Listo para desconectarte?
           </motion.h2>
-          <motion.p className="mx-auto mt-4 max-w-[65ch]"
+          <motion.p
+            className="mx-auto mt-4 max-w-[65ch]"
             initial={{ opacity: 0, y: -50 }}
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            viewport={{ amount: 0.1, margin: "-100px" }}>
+            viewport={{ amount: 0.1, margin: "-100px" }}
+          >
             Elige tus fechas, mira el precio de cada noche y asegura tu refugio.
           </motion.p>
           <div className="mt-8 flex flex-col items-center gap-6 sm:flex-row sm:justify-evenly">
@@ -826,7 +809,10 @@ export default async function Nosotros() {
               transition={{ duration: 0.6 }}
               viewport={{ amount: 0.1, margin: "-100px" }}
             >
-              <Link href="/reservas" className={`${claseBoton("primario")} w-full sm:w-auto m-2 hover:scale-105 duration-300 transition-all`}>
+              <Link
+                href="/reservas"
+                className={`${claseBoton("primario")} w-full sm:w-auto m-2 hover:scale-105 duration-300 transition-all`}
+              >
                 Reservar ahora
               </Link>
               <a

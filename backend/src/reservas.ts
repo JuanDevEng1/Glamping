@@ -48,7 +48,6 @@ import {
   esFechaValida,
   esMesValido,
   opcionesCabalgata,
-  personasCabalgata,
   SIN_ADICIONALES,
   sumarDias,
   textoPersonas,
@@ -68,6 +67,7 @@ import {
 // ---------------------------------------------------------------------------
 
 const fecha = z.string().refine(esFechaValida, { error: "Fecha inválida" });
+const esquemaFechasEstadia = z.object({ llegada: fecha, salida: fecha });
 
 const cantidad = z.coerce.number().int().min(0).max(20).default(0);
 
@@ -92,11 +92,12 @@ export const esquemaEstadia = z.object({
     .max(60)
     .optional()
     .transform((v) => v?.trim().toUpperCase() || undefined),
-  /** Cabalgata para todo el grupo: el día y el turno; el precio lo pone el servidor. */
+  /** Caballos elegidos y horario; el precio y los cupos los valida el servidor. */
   cabalgata: z
     .object({
       servicio: z.string().regex(/^cabalgata-[a-z0-9-]{1,60}$/),
       fecha,
+      caballos: z.coerce.number().int().positive(),
       turno: z
         .string()
         .regex(/^(\d{2}:\d{2})?$/)
@@ -521,7 +522,7 @@ export async function cargarCabalgatas(
     const datos: DatosCabalgata = {
       servicioId: servicio.id,
       nombre: servicio.nombre,
-      precioPersona: servicio.precio,
+      precioCaballo: servicio.precio,
       turnos,
       horaCheckin: config.horaCheckin,
       horaCheckout: config.horaCheckout,
@@ -540,32 +541,28 @@ export type OpcionServicioCabalgata = {
   noIncluye: string[];
   condiciones: { titulo: string; texto: string }[];
   foto: Foto | null;
-  /** Por caballo; va uno por persona. */
-  precioPersona: number;
+  /** Precio por caballo. */
+  precioCaballo: number;
   /** Días (y turnos, si tiene) de la estadía con sus cupos libres. */
   dias: OpcionCabalgata[];
 };
 
 export type InfoCabalgata = {
-  /** Caballos que hacen falta: todo el grupo, sin los menores de 4 años. */
-  personas: number;
   cabalgatas: OpcionServicioCabalgata[];
 };
 
 /** Lo que el paso de huéspedes muestra de las cabalgatas para una estadía. Null si no hay. */
 export async function obtenerCabalgata(entrada: unknown): Promise<InfoCabalgata | null> {
-  const e = esquemaEstadia.safeParse(entrada);
+  const e = esquemaFechasEstadia.safeParse(entrada);
   if (!e.success || !process.env.DATABASE_URL) return null;
-  const { llegada, salida, huespedes, adicionales } = e.data;
+  const { llegada, salida } = e.data;
   if (salida <= llegada || llegada <= hoyEnBogota()) return null;
   const db = getDb();
   const [config] = await db.select().from(configuracion).limit(1);
   if (!config) return null;
   const filas = await cargarCabalgatas(db, config, llegada, salida);
   if (filas.length === 0) return null;
-  const personas = personasCabalgata(huespedes, adicionales);
   return {
-    personas,
     cabalgatas: filas.map(({ servicio, datos }) => ({
       slug: servicio.slug,
       nombre: servicio.nombre,
@@ -575,8 +572,8 @@ export async function obtenerCabalgata(entrada: unknown): Promise<InfoCabalgata 
       noIncluye: servicio.noIncluye,
       condiciones: servicio.condiciones,
       foto: servicio.fotos.find((f) => f.src) ?? null,
-      precioPersona: servicio.precio,
-      dias: opcionesCabalgata(llegada, salida, personas, datos),
+      precioCaballo: servicio.precio,
+      dias: opcionesCabalgata(llegada, salida, datos),
     })),
   };
 }
@@ -684,7 +681,7 @@ export async function crearReservaPendiente(entrada: {
           cabalgataServicioId: cabalgata?.servicioId ?? null,
           cabalgataFecha: cabalgata?.fecha ?? null,
           cabalgataTurno: cabalgata?.turno ?? null,
-          cabalgataPersonas: cabalgata?.personas ?? 0,
+          cabalgataPersonas: cabalgata?.caballos ?? 0,
           cabalgataCop: cabalgata?.subtotal ?? 0,
           desglose: cotizacion.noches,
           acompanantes: acompanantesGuardar,
@@ -739,7 +736,7 @@ export async function confirmarReserva(
           servicioId: reservas.cabalgataServicioId,
           fecha: reservas.cabalgataFecha,
           turno: reservas.cabalgataTurno,
-          personas: reservas.cabalgataPersonas,
+          caballos: reservas.cabalgataPersonas,
         })
         .from(reservas)
         .where(eq(reservas.id, reservaId));
@@ -755,7 +752,7 @@ export async function confirmarReserva(
             })
           : [];
         const libres = cabalgata?.datos.libres.get(`${r.fecha}|${r.turno}`) ?? 0;
-        if (r.personas > libres) throw new SinCupoCabalgata();
+        if (r.caballos > libres) throw new SinCupoCabalgata();
       }
       // Un hold vencido que siga "pendiente" también cuenta para la restricción.
       await sp
@@ -815,7 +812,7 @@ export type ReservaPublica = {
     nombre: string;
     fecha: string;
     turno: string;
-    personas: number;
+    caballos: number;
     totalCop: number;
   } | null;
 };
@@ -940,7 +937,7 @@ export async function obtenerReservaPublica(codigo: string): Promise<ReservaPubl
             nombre: cabalgataNombre ?? "Cabalgata",
             fecha: cabalgataFecha,
             turno: cabalgataTurno,
-            personas: cabalgataPersonas,
+            caballos: cabalgataPersonas,
             totalCop: cabalgataCop,
           }
         : null,

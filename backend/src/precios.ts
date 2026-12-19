@@ -133,27 +133,32 @@ export type Cotizacion = {
   moneda: "COP";
 };
 
-/** Cabalgata para todo el grupo: un caballo por persona (sin los menores de 4 años). */
+/** Caballos seleccionados para una cabalgata. */
 export type Cabalgata = {
   servicioId: number;
   nombre: string;
   fecha: string;
   /** "HH:MM", o "" si el servicio no tiene turnos. */
   turno: string;
-  personas: number;
-  precioPersona: number;
+  caballos: number;
+  precioCaballo: number;
   subtotal: number;
 };
 
 /** `servicio` es el slug de la cabalgata; `turno` es "" si no tiene turnos. */
-export type EleccionCabalgata = { servicio: string; fecha: string; turno: string };
+export type EleccionCabalgata = {
+  servicio: string;
+  fecha: string;
+  turno: string;
+  caballos: number;
+};
 
 /** Una cabalgata y sus cupos para la estadía. */
 export type DatosCabalgata = {
   servicioId: number;
   nombre: string;
-  /** Por caballo; va uno por persona. */
-  precioPersona: number;
+  /** Precio por caballo. */
+  precioCaballo: number;
   /** [""] si el servicio no tiene turnos. */
   turnos: string[];
   /** "HH:MM" o "HH:MM:SS". */
@@ -443,13 +448,8 @@ export function aplicarDescuento(
 }
 
 // ---------------------------------------------------------------------------
-// Cabalgata (todo el grupo o nadie)
+// Cabalgata (cantidad elegida dentro de los cupos disponibles)
 // ---------------------------------------------------------------------------
-
-/** Personas que montan: el grupo base y los adultos y niños adicionales (los menores de 4, no). */
-export function personasCabalgata(huespedes: number, adicionales: Adicionales = SIN_ADICIONALES) {
-  return huespedes + adicionales.adultos + adicionales.ninos;
-}
 
 /**
  * Un turno sirve si cae entre la llegada y la salida (ambas inclusive): el día de llegada,
@@ -472,14 +472,13 @@ export function turnoEnEstadia(
 
 export type OpcionCabalgata = {
   fecha: string;
-  turnos: { turno: string; libres: number; alcanza: boolean }[];
+  turnos: { turno: string; libres: number; disponible: boolean }[];
 };
 
 /** Días y turnos de la estadía en que se ofrece la cabalgata, con sus cupos libres. */
 export function opcionesCabalgata(
   llegada: string,
   salida: string,
-  personas: number,
   datos: DatosCabalgata,
 ): OpcionCabalgata[] {
   const opciones: OpcionCabalgata[] = [];
@@ -488,14 +487,14 @@ export function opcionesCabalgata(
       .filter((t) => turnoEnEstadia(fecha, t, llegada, salida, datos))
       .map((turno) => {
         const libres = datos.libres.get(`${fecha}|${turno}`) ?? 0;
-        return { turno, libres, alcanza: libres >= personas };
+        return { turno, libres, disponible: libres > 0 };
       });
     if (turnos.length > 0) opciones.push({ fecha, turnos });
   }
   return opciones;
 }
 
-/** Agrega la cabalgata del grupo a una cotización válida. No la toca el descuento. */
+/** Agrega los caballos elegidos a una cotización válida. No la toca el descuento. */
 export function agregarCabalgata(
   cot: Cotizacion,
   eleccion: EleccionCabalgata,
@@ -505,16 +504,17 @@ export function agregarCabalgata(
   const ultima = cot.noches.at(-1)?.fecha;
   if (!llegada || !ultima) return { ok: false, error: "cabalgata_invalida" };
   const salida = sumarDias(ultima, 1);
-  const { fecha, turno } = eleccion;
+  const { fecha, turno, caballos } = eleccion;
   if (
     !esFechaValida(fecha) ||
+    !Number.isInteger(caballos) ||
+    caballos < 1 ||
     !datos.turnos.includes(turno) ||
     !turnoEnEstadia(fecha, turno, llegada, salida, datos)
   ) {
     return { ok: false, error: "cabalgata_invalida" };
   }
-  const personas = personasCabalgata(cot.huespedes, cot.adicionales);
-  if (personas > (datos.libres.get(`${fecha}|${turno}`) ?? 0)) {
+  if (caballos > (datos.libres.get(`${fecha}|${turno}`) ?? 0)) {
     return { ok: false, error: "cabalgata_sin_cupo" };
   }
   return conTotal({
@@ -524,9 +524,9 @@ export function agregarCabalgata(
       nombre: datos.nombre,
       fecha,
       turno,
-      personas,
-      precioPersona: datos.precioPersona,
-      subtotal: personas * datos.precioPersona,
+      caballos,
+      precioCaballo: datos.precioCaballo,
+      subtotal: caballos * datos.precioCaballo,
     },
   });
 }

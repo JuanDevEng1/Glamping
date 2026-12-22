@@ -861,6 +861,24 @@ describe("cabalgata", () => {
     ).toEqual({ ok: false, error: "cabalgata_sin_cupo" });
   });
 
+  it("permite elegir menos caballos que personas y rechaza más de 6 por reserva", () => {
+    const menos = agregarCabalgata(
+      base(4),
+      { servicio: "cabalgata-prueba", fecha: "2026-11-11", turno: "09:00", caballos: 2 },
+      datosCab(),
+    );
+    expect(menos).toMatchObject({
+      ok: true,
+      cabalgata: { caballos: 2, subtotal: 170_000 },
+    });
+    const demasiados = agregarCabalgata(
+      base(6),
+      { servicio: "cabalgata-prueba", fecha: "2026-11-11", turno: "09:00", caballos: 7 },
+      datosCab({ "2026-11-11|09:00": 10 }),
+    );
+    expect(demasiados).toEqual({ ok: false, error: "cabalgata_invalida" });
+  });
+
   it("el descuento solo rebaja el alojamiento, en cualquier orden", () => {
     const codigo: CodigoDescuento = {
       codigo: "PROMO15",

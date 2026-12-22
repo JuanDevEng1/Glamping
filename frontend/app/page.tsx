@@ -367,7 +367,7 @@ export default async function Nosotros() {
       </Seccion>
 
       {/* 3. El alojamiento */}
-      <Seccion id="alojamiento" fondo="verdeTinte">
+      <Seccion id="alojamiento" fondo="verdeTinte" fondoAnterior="crema">
         <EncabezadoSeccion
           id="alojamiento"
           overline="El alojamiento"
@@ -464,7 +464,7 @@ export default async function Nosotros() {
 
       {/* 4. Tarifas y temporadas */}
       {/* TODO(fase 2): franja de próximos festivos desde la tabla festivos. */}
-      <Seccion id="tarifas">
+      <Seccion id="tarifas" fondoAnterior="verdeTinte">
         <EncabezadoSeccion
           id="tarifas"
           overline="Tarifas"
@@ -574,6 +574,7 @@ export default async function Nosotros() {
       <Seccion
         id="experiencias"
         fondo="verdeTinte"
+        fondoAnterior="crema"
         decoracion={
           <div className="absolute inset-y-0 -right-40 flex items-center md:-right-144">
             <div className="rose-mesh-rotacion w-md max-w-none md:w-352">
@@ -633,7 +634,7 @@ export default async function Nosotros() {
 
       {/* 6. Galería */}
       {/* TODO(fase 1): lightbox cuando lleguen las fotos reales. */}
-      <Seccion id="galeria">
+      <Seccion id="galeria" fondoAnterior="verdeTinte">
         <motion.div
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
@@ -676,7 +677,7 @@ export default async function Nosotros() {
       </Seccion>
 
       {/* 7. Cómo llegar */}
-      <Seccion id="como-llegar" fondo="verdeTinte">
+      <Seccion id="como-llegar" fondo="verdeTinte" fondoAnterior="crema">
         <EncabezadoSeccion id="como-llegar" overline="Ubicación" titulo="Cómo llegar" />
         <div className="grid gap-4 md:gap-2 lg:grid-cols-12">
           <motion.div
@@ -768,7 +769,7 @@ export default async function Nosotros() {
       </Seccion>
 
       {/* 8. Preguntas frecuentes */}
-      <Seccion id="preguntas-frecuentes">
+      <Seccion id="preguntas-frecuentes" fondoAnterior="verdeTinte">
         <EncabezadoSeccion
           id="preguntas-frecuentes"
           overline="Preguntas frecuentes"
@@ -781,7 +782,7 @@ export default async function Nosotros() {
       </Seccion>
 
       {/* 9. Cierre */}
-      <Seccion id="reserva-final" fondo="verdeTinte">
+      <Seccion id="reserva-final" fondo="verdeTinte" fondoAnterior="crema">
         <div className="mx-auto max-w-3xl text-center">
           <motion.h2
             initial={{ opacity: 0, y: -50 }}

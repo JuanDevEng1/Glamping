@@ -91,6 +91,13 @@ body {
   outline-color: var(--miel);
 }
 
+/* Transición difuminada en el borde superior de una sección (Seccion en ui.tsx).
+   Disuelve el color de la sección anterior dentro del fondo de la nueva. */
+.transicion-seccion {
+  background: linear-gradient(to bottom, var(--fondo-anterior), transparent);
+  filter: blur(18px);
+}
+
 /* Ondas del footer: "llamas" terracota y miel que suben desde el verde.
    Cada capa es un color de la paleta recortado por una máscara SVG de onda
    (el desenfoque va dentro de la máscara, así solo se anima transform).

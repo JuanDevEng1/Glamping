@@ -192,7 +192,7 @@ La migración `0015_tarifas_unificadas.sql` actualiza la configuración y las ta
 
 ### Cabalgatas
 
-Son el único servicio adicional: los servicios cuyo slug empieza por `cabalgata-` (hoy `cabalgata-30-minutos` y `cabalgata-hora-y-media`). Se agregan en el paso de huéspedes de la reserva y se pagan en el mismo pago, con cualquier pasarela. Se puede elegir cualquier cantidad de caballos independiente del tamaño del grupo, hasta los cupos disponibles; el precio se calcula por caballo. Se elige cualquier día de la estadía; la hora se coordina por WhatsApp. Si una cabalgata tuviera turnos, el día de llegada solo se ofrecen desde el check-in y el de salida, solo antes del check-out.
+Son el único servicio adicional: los servicios cuyo slug empieza por `cabalgata-` (hoy `cabalgata-30-minutos` y `cabalgata-hora-y-media`). Se agregan en el paso de huéspedes de la reserva y se pagan en el mismo pago, con cualquier pasarela. Se puede elegir cualquier cantidad de caballos independiente del tamaño del grupo, hasta 6 por reserva y sin superar los cupos disponibles; el precio se calcula por caballo. Se elige cualquier día de la estadía; la hora se coordina por WhatsApp. Si una cabalgata tuviera turnos, el día de llegada solo se ofrecen desde el check-in y el de salida, solo antes del check-out.
 
 Cada cabalgata tiene una cantidad fija de caballos por día (`servicios.capacidad_turno`, 6 por defecto). Un día puede tener otra cantidad, o cerrarse, con una fila en `cupos_servicio`. Los caballos se ocupan mientras la reserva está confirmada o con el hold vigente. Al confirmar el pago, cualquier pasarela pasa por `confirmarReserva`, que vuelve a contarlos: si cerraste el día mientras el huésped pagaba, el pago queda `requiere_reembolso`.
 

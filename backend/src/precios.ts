@@ -451,6 +451,9 @@ export function aplicarDescuento(
 // Cabalgata (cantidad elegida dentro de los cupos disponibles)
 // ---------------------------------------------------------------------------
 
+/** Máximo de caballos por reserva: el grupo no puede superar 6 personas. */
+export const MAX_CABALLOS_CABALGATA = 6;
+
 /**
  * Un turno sirve si cae entre la llegada y la salida (ambas inclusive): el día de llegada,
  * desde la hora de check-in; el de salida, antes del check-out. Sin turno ("") vale cualquier día
@@ -509,6 +512,7 @@ export function agregarCabalgata(
     !esFechaValida(fecha) ||
     !Number.isInteger(caballos) ||
     caballos < 1 ||
+    caballos > MAX_CABALLOS_CABALGATA ||
     !datos.turnos.includes(turno) ||
     !turnoEnEstadia(fecha, turno, llegada, salida, datos)
   ) {

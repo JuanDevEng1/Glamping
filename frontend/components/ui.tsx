@@ -49,18 +49,28 @@ const fondosSeccion = {
   verde: "on-dark bg-verde text-crema",
 };
 
+const coloresSeccion: Record<keyof typeof fondosSeccion, string> = {
+  crema: "var(--crema)",
+  verdeTinte: "var(--verde-tinte)",
+  verde: "var(--verde)",
+};
+
 /**
  * El título de la sección debe llevar id `${id}-titulo` (lo pone EncabezadoSeccion).
+ * `fondoAnterior`: color de la sección previa; pinta una transición difuminada en el borde
+ * superior para que el cambio de fondo no sea un corte seco.
  * `decoracion`: capa decorativa detrás del contenido; se recorta a los bordes de la sección.
  */
 export function Seccion({
   id,
   fondo = "crema",
+  fondoAnterior,
   decoracion,
   children,
 }: {
   id: string;
   fondo?: keyof typeof fondosSeccion;
+  fondoAnterior?: keyof typeof fondosSeccion;
   decoracion?: React.ReactNode;
   children: React.ReactNode;
 }) {
@@ -68,15 +78,21 @@ export function Seccion({
     <section
       id={id}
       aria-labelledby={`${id}-titulo`}
-      className={`scroll-mt-16 py-10 md:scroll-mt-16 md:py-20 ${fondosSeccion[fondo]} ${decoracion ? "relative isolate overflow-hidden" : ""
-        }`}
+      className={`relative isolate scroll-mt-16 overflow-hidden py-10 md:scroll-mt-16 md:py-20 ${fondosSeccion[fondo]}`}
     >
+      {fondoAnterior && (
+        <div
+          aria-hidden="true"
+          className="transicion-seccion pointer-events-none absolute inset-x-0 top-0 z-0 h-16 md:h-24"
+          style={{ "--fondo-anterior": coloresSeccion[fondoAnterior] } as React.CSSProperties}
+        />
+      )}
       {decoracion && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
           {decoracion}
         </div>
       )}
-      <Container className={decoracion ? "relative z-10" : ""}>{children}</Container>
+      <Container className="relative z-10">{children}</Container>
     </section>
   );
 }

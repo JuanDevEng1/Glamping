@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "app-docs": {
+      "commit": "1260fa7439b36b18dbf16648ccc7fb44783f6c23",
+      "computedHash": "47be1d9e4eb9db8a98b260b923c9c81702cec1b2c8a2f63efa71b3b92a92efe1",
+      "skillPath": "plugins/dev-tools/skills/app-docs/SKILL.md",
+      "source": "jezweb/claude-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

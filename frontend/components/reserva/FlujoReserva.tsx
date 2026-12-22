@@ -7,6 +7,7 @@ import type { Trm } from "@lauburu/backend/moneda";
 import type { ClientePaypal } from "@lauburu/backend/paypal";
 import { useEffect, useRef, useState, useTransition } from "react";
 import {
+  MAX_CABALLOS_CABALGATA,
   SIN_ADICIONALES,
   textoPersonas,
   totalAdicionales,
@@ -712,6 +713,9 @@ function TarjetaCabalgata({
   const dia = elegida?.disponibles.find((d) => d.fecha === fecha);
   const turnoElegido = dia?.turnos.find((t) => t.turno === turno);
   const sinTurnos = dia?.turnos.length === 1 && dia.turnos[0]!.turno === "";
+  const maxCaballos = turnoElegido?.disponible
+    ? Math.min(MAX_CABALLOS_CABALGATA, turnoElegido.libres)
+    : 0;
   const agregada = eleccion && info.cabalgatas.find((c) => c.slug === eleccion.servicio);
 
   function elegirCabalgata(valor: string) {
@@ -859,26 +863,22 @@ function TarjetaCabalgata({
           )}
 
           {turnoElegido?.disponible && (
-            <Campo
-              id="campo-cabalgata-caballos"
-              etiqueta="Cantidad de caballos"
-              className="max-w-xs"
-            >
-              <input
-                type="number"
-                id="campo-cabalgata-caballos"
-                min={1}
-                max={turnoElegido.libres}
-                step={1}
-                value={caballos}
-                onChange={(e) => setCaballos(Number(e.target.value))}
-                className={claseCampo(false)}
-              />
-              <p className="text-small">
+            <fieldset className="max-w-xs">
+              <legend className="text-small font-medium text-verde">Cantidad de caballos</legend>
+              <div className="mt-2">
+                <Contador
+                  etiqueta="Caballos de la cabalgata"
+                  valor={caballos}
+                  min={1}
+                  max={maxCaballos}
+                  onCambio={setCaballos}
+                />
+              </div>
+              <p className="mt-2 text-small">
                 Hay {turnoElegido.libres} {turnoElegido.libres === 1 ? "caballo" : "caballos"}{" "}
-                disponibles.
+                disponibles. Puedes elegir hasta {maxCaballos}.
               </p>
-            </Campo>
+            </fieldset>
           )}
 
           <button
@@ -889,7 +889,7 @@ function TarjetaCabalgata({
               !turnoElegido?.disponible ||
               !Number.isInteger(caballos) ||
               caballos < 1 ||
-              caballos > (turnoElegido?.libres ?? 0) ||
+              caballos > maxCaballos ||
               cargando
             }
             onClick={() =>

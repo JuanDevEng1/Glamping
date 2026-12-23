@@ -73,6 +73,7 @@ En Sanity los cambios no quedan visibles en la web en el momento en que los escr
 ### Imágenes
 
 - Para subir una foto, entra al campo de imagen, arrástrala o haz clic para elegirla desde tu equipo.
+- El campo **Imagen de portada** de *Contenido del sitio* y el campo **Imagen** de cada **Experiencia** también aceptan videos: súbelos en formato MP4 o WebM, horizontales y ligeros. El video se reproduce en silencio y en bucle.
 - En las fotos puedes ajustar el **punto de enfoque** (*hotspot*) para decidir qué parte se ve cuando la web recorta la imagen. Arrastra el círculo sobre la zona importante.
 - El **Texto alternativo** describe la foto para personas que no pueden verla (lectores de pantalla). Escríbelo siempre, en español y con una frase breve: «Jacuzzi exterior con vista al valle».
 - Reutiliza fotos ya subidas desde la biblioteca de medios cuando sea la misma imagen, para no duplicar archivos.
@@ -95,7 +96,7 @@ La página de inicio está organizada en secciones, en este orden:
 | 2 | Quiénes somos (título, historia, imagen) | **Contenido del sitio** |
 | 3 | El alojamiento (fotos, capacidad, lista «INCLUIDO», precio «Desde») | **Contenido del sitio** + **Inclusión del alojamiento** + **Configuración y precios** |
 | 4 | Tarifas y temporadas (tarjetas de precios y texto de acompañantes) | **Configuración y precios** |
-| 5 | Experiencias (tarjetas de «Vive el paisaje cafetero») | **Experiencia** |
+| 5 | Experiencias (subtítulo de la sección y tarjetas de «Vive el paisaje cafetero») | **Contenido del sitio** + **Experiencia** |
 | 6 | Galería («Así se ve Lauburu») | **Galería** |
 | 7 | Cómo llegar (mapa y dirección) | Texto fijo del sitio |
 | 8 | Preguntas frecuentes («Resolvemos tus dudas») | 7 preguntas fijas + **Pregunta frecuente** + **Configuración y precios** (horarios y mascota) |
@@ -124,10 +125,11 @@ Además, **Configuración y precios**, **Temporada**, **Festivo** y **Ajuste de 
 |---|---|---|
 | **Título de portada** *(obligatorio)* | Titular grande de la portada | Una frase corta que resuma la promesa del glamping. Ej.: «Tu refugio entre las montañas de Manizales». |
 | **Subtítulo de portada** *(obligatorio)* | Frase debajo del titular | Una línea breve que complemente el título. Ej.: «Un glamping privado para desconectarte». |
-| **Imagen de portada** | Fondo de la portada | Foto horizontal de buena calidad. La web le aplica un filtro verde oscuro para que el texto se lea bien. |
+| **Imagen de portada** | Fondo de la portada | Foto horizontal o video (MP4 o WebM) de buena calidad. Si es video, se reproduce en silencio y en bucle. La web le aplica un filtro verde oscuro para que el texto se lea bien. |
 | **Título de quiénes somos** | Título de la sección «Quiénes somos» | Ej.: «Un lugar hecho para descansar». |
 | **Historia** | Párrafos de «Quiénes somos» | Texto de la historia. **Cada salto de línea crea un párrafo nuevo**; deja una línea en blanco entre párrafos. |
 | **Imagen de quiénes somos** | Foto al lado de la historia | Foto horizontal o vertical; la web la recorta según el tamaño de pantalla. |
+| **Subtítulo de experiencias** | Frase debajo del título de «Experiencias» | Texto breve que acompaña el título fijo «Vive el paisaje cafetero». Ej.: «Planes para complementar tu estadía en Lauburu». |
 | **Descripción del alojamiento** | — | *Hoy la web no muestra este campo* (el texto de la sección es fijo). Puedes dejarlo o escribir un borrador, pero no cambiará lo que ven los visitantes. |
 | **Foto principal del alojamiento** | Primera foto del carrusel de «El alojamiento» y foto del proceso de reserva | Tiene dos partes: **Imagen** y **Texto alternativo** (obligatorio). |
 | **Fotos complementarias del alojamiento** | Fotos siguientes del carrusel | Hasta **4 fotos**. Cada una con su **Imagen** y su **Texto alternativo** (obligatorio). |
@@ -235,7 +237,7 @@ Así se ve un documento de **Inclusión del alojamiento** en Sanity:
 
 ## 8. Experiencia
 
-Cada documento de **Experiencia** es una tarjeta de la sección **«Vive el paisaje cafetero»**. Cada tarjeta muestra foto, nombre, etiqueta de tipo, descripción y el enlace fijo «Agrégala al reservar».
+Cada documento de **Experiencia** es una tarjeta de la sección **«Vive el paisaje cafetero»**. Cada tarjeta muestra una foto o un video, nombre, etiqueta de tipo, descripción y el enlace fijo «Agrégala al reservar».
 
 ![Sección Experiencias en la web](screenshots/06-web-experiencias.png)
 
@@ -250,7 +252,7 @@ Así se ve el documento de la experiencia **cabalgata** en Sanity:
 | **Nombre** *(obligatorio)* | Título de la tarjeta. Ej.: «Cabalgata». |
 | **Descripción** *(obligatorio)* | Texto breve debajo del nombre. Una o dos frases. |
 | **Tipo** | Elige **incluido** o **extra**. Se muestra como una etiqueta al lado del nombre: «Incluido» o «Extra». Por defecto aparece «extra». |
-| **Imagen** | Foto de la tarjeta. Se muestra en formato horizontal (4:3) y se puede ampliar al hacer clic. |
+| **Imagen** | Foto o video de la tarjeta. Se muestra en formato horizontal (4:3). Si es foto, se puede ampliar al hacer clic; si es video, se reproduce en silencio y en bucle. |
 
 ### Cómo agregar una experiencia
 
@@ -258,7 +260,7 @@ Así se ve el documento de la experiencia **cabalgata** en Sanity:
 2. Pulsa el botón **+** que está arriba de la lista.
 3. Escribe **Nombre** y **Descripción**.
 4. Elige el **Tipo** correcto (si no estás seguro, deja «extra»).
-5. Sube una **Imagen**.
+5. Sube una **Imagen** (foto o video).
 6. Pulsa **Publish**.
 
 > **Tips:**

@@ -76,10 +76,12 @@ const respuestaPorWhatsApp = (
 type ContenidoSitioCms = {
   titulo?: string;
   subtitulo?: string;
-  imagenPortada?: SanityImageLike;
+  imagenPortadaUrl?: string;
+  imagenPortadaMime?: string;
   historiaTitulo?: string;
   historia?: string;
   historiaImagen?: SanityImageLike;
+  subtituloExperiencias?: string;
   fotoPrincipalAlojamiento?: { imagen?: SanityImageLike; descripcion?: string };
   fotosAlojamiento?: Array<{ imagen?: SanityImageLike; descripcion?: string }>;
 };
@@ -104,7 +106,8 @@ export default async function Nosotros() {
           titulo: string;
           descripcion: string;
           tipo: "incluido" | "extra";
-          imagen?: SanityImageLike;
+          imagenUrl?: string;
+          imagenMime?: string;
         }>
       >(queries.experiencias, []),
       leerSanity<
@@ -120,7 +123,10 @@ export default async function Nosotros() {
   const subtituloPortada = contenidoCms?.subtitulo || "Un glamping privado para desconectarte";
   const tituloHistoria = contenidoCms?.historiaTitulo || "Un lugar hecho para descansar";
   const contenidoHistoria = contenidoCms?.historia;
-  const imagenPortada = contenidoCms?.imagenPortada;
+  const imagenPortadaUrl = contenidoCms?.imagenPortadaUrl;
+  const imagenPortadaEsVideo =
+    contenidoCms?.imagenPortadaMime?.startsWith("video/") === true ||
+    /\.(mp4|m4v|mov|webm)(\?|$)/i.test(imagenPortadaUrl ?? "");
   const imagenHistoria = contenidoCms?.historiaImagen;
   const fotoPrincipalAlojamiento = contenidoCms?.fotoPrincipalAlojamiento?.imagen;
   const fotosAlojamiento = [
@@ -155,9 +161,16 @@ export default async function Nosotros() {
         foto: item.titulo,
         tipo: item.tipo,
         enlace: { href: "/reservas", texto: "Agrégala al reservar" },
-        imagen: tieneAssetImagen(item.imagen) ? item.imagen : undefined,
+        imagenUrl: item.imagenUrl,
+        imagenEsVideo:
+          item.imagenMime?.startsWith("video/") === true ||
+          /\.(mp4|m4v|mov|webm)(\?|$)/i.test(item.imagenUrl ?? ""),
       }))
-    : experiencias.map((item) => ({ ...item, imagen: undefined }));
+    : experiencias.map((item) => ({
+        ...item,
+        imagenUrl: undefined,
+        imagenEsVideo: false,
+      }));
   const galeriaActiva = galeriaCms.length
     ? galeriaCms.map((item) => ({
         foto: item.descripcion,
@@ -242,15 +255,28 @@ export default async function Nosotros() {
         aria-labelledby="portada-titulo"
         className="on-dark relative flex min-h-[80svh] items-center bg-verde py-12 text-crema md:min-h-[90vh]"
       >
-        {tieneAssetImagen(imagenPortada) ? (
-          <Image
-            src={urlFor(imagenPortada).width(2400).height(1350).quality(85).url()}
-            alt=""
-            fill
-            priority
-            sizes="100vw"
-            className="z-0 object-cover opacity-35"
-          />
+        {imagenPortadaUrl ? (
+          imagenPortadaEsVideo ? (
+            <video
+              src={imagenPortadaUrl}
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="metadata"
+              aria-hidden="true"
+              className="absolute inset-0 z-0 h-full w-full object-cover opacity-35"
+            />
+          ) : (
+            <Image
+              src={imagenPortadaUrl}
+              alt=""
+              fill
+              priority
+              sizes="100vw"
+              className="z-0 object-cover opacity-35"
+            />
+          )
         ) : (
           <FotoPendiente
             descripcion="Imagen de portada del glamping"
@@ -593,7 +619,10 @@ export default async function Nosotros() {
           id="experiencias"
           overline="Experiencias"
           titulo="Vive el paisaje cafetero"
-          subtitulo="Plan para complementar tu estadía, con fincas y guías de la zona."
+          subtitulo={
+            contenidoCms?.subtituloExperiencias ||
+            "Planes para complementar tu estadía en Lauburu"
+          }
         />
         <div className="grid items-center gap-8 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
           <motion.div
@@ -603,31 +632,49 @@ export default async function Nosotros() {
             viewport={{ amount: "some" }}
             transition={{ duration: 0.4 }}
           >
-            {experienciasActivas.map(({ titulo, texto, foto, tipo, enlace, imagen }) => (
-              <Tarjeta key={titulo} borde="miel">
-                {imagen ? (
-                  <ImagenAmpliable
-                    src={urlFor(imagen).width(1200).quality(85).url()}
-                    srcCompleta={urlFor(imagen).width(2400).quality(90).url()}
-                    alt={foto}
-                    className="aspect-4/3"
-                    objectPosition="top"
-                  />
-                ) : (
-                  <FotoPendiente descripcion={foto} className="aspect-3/2" />
-                )}
-                <div className="mt-4 flex items-start justify-between gap-4">
-                  <h3 className="font-serif text-h3 text-verde">{titulo}</h3>
-                  <Chip tipo={tipo} />
-                </div>
-                <p className="mt-2 text-small">{texto}</p>
-                {enlace && (
-                  <Link href={enlace.href} className={`${claseBoton("texto")} mt-3 inline-block`}>
-                    {enlace.texto}
-                  </Link>
-                )}
-              </Tarjeta>
-            ))}
+            {experienciasActivas.map(
+              ({ titulo, texto, foto, tipo, enlace, imagenUrl, imagenEsVideo }) => (
+                <Tarjeta key={titulo} borde="miel">
+                  {imagenUrl ? (
+                    imagenEsVideo ? (
+                      <video
+                        src={imagenUrl}
+                        autoPlay
+                        loop
+                        muted
+                        playsInline
+                        preload="metadata"
+                        aria-label={foto}
+                        className="aspect-4/3 w-full rounded-card object-cover"
+                      />
+                    ) : (
+                      <ImagenAmpliable
+                        src={imagenUrl}
+                        srcCompleta={imagenUrl}
+                        alt={foto}
+                        className="aspect-4/3"
+                        objectPosition="top"
+                      />
+                    )
+                  ) : (
+                    <FotoPendiente descripcion={foto} className="aspect-3/2" />
+                  )}
+                  <div className="mt-4 flex items-start justify-between gap-4">
+                    <h3 className="font-serif text-h3 text-verde">{titulo}</h3>
+                    <Chip tipo={tipo} />
+                  </div>
+                  <p className="mt-2 text-small">{texto}</p>
+                  {enlace && (
+                    <Link
+                      href={enlace.href}
+                      className={`${claseBoton("texto")} mt-3 inline-block`}
+                    >
+                      {enlace.texto}
+                    </Link>
+                  )}
+                </Tarjeta>
+              ),
+            )}
           </motion.div>
         </div>
       </Seccion>

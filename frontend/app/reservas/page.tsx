@@ -8,7 +8,7 @@ import {
   TIPOS_DOCUMENTO_MENOR,
 } from "@lauburu/backend/reservas";
 import { FlujoReserva } from "@/components/reserva/FlujoReserva";
-import { obtenerFotoPrincipalAlojamiento } from "@/lib/sanity";
+import { obtenerFotoPrincipalAlojamiento, obtenerWhatsAppContacto } from "@/lib/sanity";
 
 export const metadata: Metadata = {
   title: "Reservar",
@@ -17,10 +17,11 @@ export const metadata: Metadata = {
 };
 
 export default async function Reservas() {
-  const [config, trm, fotoGlamping] = await Promise.all([
+  const [config, trm, fotoGlamping, whatsapp] = await Promise.all([
     obtenerConfiguracion(),
     trmParaCobro(),
     obtenerFotoPrincipalAlojamiento(),
+    obtenerWhatsAppContacto(),
   ]);
 
   if (!config) {
@@ -49,6 +50,7 @@ export default async function Reservas() {
       paypal={trm ? clientePaypal() : null}
       bold={boldConfigurado()}
       fotoGlamping={fotoGlamping}
+      whatsapp={whatsapp}
     />
   );
 }

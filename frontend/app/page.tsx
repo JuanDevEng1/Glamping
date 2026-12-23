@@ -21,7 +21,13 @@ import {
   claseBoton,
 } from "@/components/ui";
 import { enlaceMapa, enlaceMapaEmbebido, enlaceWaze, enlaceWhatsApp, sitio } from "@/lib/sitio";
-import { queries, sanityClient, tieneAssetImagen, urlFor } from "@/lib/sanity";
+import {
+  esVideoSanity,
+  queries,
+  sanityClient,
+  tieneAssetImagen,
+  urlFor,
+} from "@/lib/sanity";
 import type { SanityImageLike } from "@sanity/image-url";
 
 export const metadata: Metadata = {
@@ -58,20 +64,22 @@ const galeria = [
   { foto: "Niebla de la mañana en la vereda" },
 ];
 
-const respuestaPorWhatsApp = (
-  <p>
-    Escríbenos por{" "}
-    <a
-      href={enlaceWhatsApp()}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={claseBoton("texto")}
-    >
-      WhatsApp
-    </a>{" "}
-    y te contamos los detalles.
-  </p>
-);
+function respuestaPorWhatsApp(whatsapp?: string | null) {
+  return (
+    <p>
+      Escríbenos por{" "}
+      <a
+        href={enlaceWhatsApp(undefined, whatsapp)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={claseBoton("texto")}
+      >
+        WhatsApp
+      </a>{" "}
+      y te contamos los detalles.
+    </p>
+  );
+}
 
 type ContenidoSitioCms = {
   titulo?: string;
@@ -82,6 +90,9 @@ type ContenidoSitioCms = {
   historia?: string;
   historiaImagen?: SanityImageLike;
   subtituloExperiencias?: string;
+  mediaComoLlegarUrl?: string;
+  mediaComoLlegarMime?: string;
+  contactoWhatsApp?: string;
   fotoPrincipalAlojamiento?: { imagen?: SanityImageLike; descripcion?: string };
   fotosAlojamiento?: Array<{ imagen?: SanityImageLike; descripcion?: string }>;
 };
@@ -124,9 +135,15 @@ export default async function Nosotros() {
   const tituloHistoria = contenidoCms?.historiaTitulo || "Un lugar hecho para descansar";
   const contenidoHistoria = contenidoCms?.historia;
   const imagenPortadaUrl = contenidoCms?.imagenPortadaUrl;
-  const imagenPortadaEsVideo =
-    contenidoCms?.imagenPortadaMime?.startsWith("video/") === true ||
-    /\.(mp4|m4v|mov|webm)(\?|$)/i.test(imagenPortadaUrl ?? "");
+  const imagenPortadaEsVideo = esVideoSanity(
+    imagenPortadaUrl,
+    contenidoCms?.imagenPortadaMime,
+  );
+  const mediaComoLlegarUrl = contenidoCms?.mediaComoLlegarUrl;
+  const mediaComoLlegarEsVideo = esVideoSanity(
+    mediaComoLlegarUrl,
+    contenidoCms?.mediaComoLlegarMime,
+  );
   const imagenHistoria = contenidoCms?.historiaImagen;
   const fotoPrincipalAlojamiento = contenidoCms?.fotoPrincipalAlojamiento?.imagen;
   const fotosAlojamiento = [
@@ -162,9 +179,7 @@ export default async function Nosotros() {
         tipo: item.tipo,
         enlace: { href: "/reservas", texto: "Agrégala al reservar" },
         imagenUrl: item.imagenUrl,
-        imagenEsVideo:
-          item.imagenMime?.startsWith("video/") === true ||
-          /\.(mp4|m4v|mov|webm)(\?|$)/i.test(item.imagenUrl ?? ""),
+        imagenEsVideo: esVideoSanity(item.imagenUrl, item.imagenMime),
       }))
     : experiencias.map((item) => ({
         ...item,
@@ -224,7 +239,7 @@ export default async function Nosotros() {
       ),
     },
     // TODO(cliente): responder alimentos.
-    { pregunta: "¿Puedo llevar mi propia comida y bebidas?", respuesta: respuestaPorWhatsApp },
+    { pregunta: "¿Puedo llevar mi propia comida y bebidas?", respuesta: respuestaPorWhatsApp(contenidoCms?.contactoWhatsApp) },
     {
       pregunta: "¿Lauburu está registrado ante el Registro Nacional de Turismo?",
       // Certificado de la Cámara de Comercio de Manizales. TODO(cliente): renovar antes del
@@ -726,26 +741,48 @@ export default async function Nosotros() {
       {/* 7. Cómo llegar */}
       <Seccion id="como-llegar" fondo="verdeTinte" fondoAnterior="crema">
         <EncabezadoSeccion id="como-llegar" overline="Ubicación" titulo="Cómo llegar" />
-        <div className="grid gap-4 md:gap-2 lg:grid-cols-12">
+        <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
           <motion.div
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
-            viewport={{ amount: 0.7, margin: "-30px" }}
+            viewport={{ amount: 0.5, margin: "-30px" }}
             transition={{ duration: 0.4 }}
-            className="lg:col-span-7 lg:h-full"
+            className="lg:col-span-7"
           >
-            <iframe
-              src={enlaceMapaEmbebido()}
-              title="Mapa con la ubicación de Lauburu Glamping"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              className="aspect-4/3 border-2 border-terracota  rounded-block bg-niebla"
-            />
+            {mediaComoLlegarUrl ? (
+              <div className="relative aspect-4/3 overflow-hidden rounded-block border-2 border-terracota bg-niebla">
+                {mediaComoLlegarEsVideo ? (
+                  <video
+                    src={mediaComoLlegarUrl}
+                    autoPlay
+                    loop
+                    muted
+                    playsInline
+                    preload="metadata"
+                    aria-label="Video de cómo llegar a Lauburu Glamping"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <Image
+                    src={mediaComoLlegarUrl}
+                    alt="Cómo llegar a Lauburu Glamping"
+                    fill
+                    sizes="(max-width: 1024px) 100vw, 58vw"
+                    className="object-cover"
+                  />
+                )}
+              </div>
+            ) : (
+              <FotoPendiente
+                descripcion="Video o imagen de cómo llegar"
+                bloque
+                className="aspect-4/3 w-full"
+              />
+            )}
           </motion.div>
-          <Tarjeta className="lg:col-span-5">
-            <dl className="divide-y divide-niebla">
+          <Tarjeta className="mx-auto w-full max-w-xl lg:col-span-5 lg:mx-0 lg:max-w-none">
+            <dl>
               <motion.div
-                className="pb-4"
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ amount: 0.8, margin: "-60px" }}
@@ -756,36 +793,17 @@ export default async function Nosotros() {
                 </dt>
                 <dd className="mt-1">{sitio.direccion}</dd>
               </motion.div>
-              <motion.div
-                className="py-4"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ amount: 0.8, margin: "-60px" }}
-                transition={{ duration: 0.4 }}
-              >
-                <dt className="flex items-center gap-2 font-medium text-verde">
-                  <IconoTDesign name="map-route-planning" size={20} strokeWidth={1.5} />{" "}
-                  Indicaciones
-                </dt>
-                <dd className="mt-1">
-                  Escríbenos y te compartimos la ruta paso a paso desde Manizales.
-                </dd>
-              </motion.div>
-              <motion.div
-                className="pt-4"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ amount: 0.8, margin: "-60px" }}
-                transition={{ duration: 0.4 }}
-              >
-                <dt className="flex items-center gap-2 font-medium text-verde">
-                  <IconoTDesign name="error-triangle" size={20} strokeWidth={1.5} /> Estado de la
-                  vía
-                </dt>
-                <dd className="mt-1">Antes de tu llegada te contamos cómo está la vía.</dd>
-              </motion.div>
             </dl>
-            <div className="mt-6 flex flex-col gap-2 sm:flex-row lg:flex-col xl:flex-row">
+            <div className="mt-5">
+              <iframe
+                src={enlaceMapaEmbebido()}
+                title="Mapa con la ubicación de Lauburu Glamping"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                className="aspect-video w-full rounded-card border border-niebla bg-niebla"
+              />
+            </div>
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row">
               <motion.a
                 initial={{ opacity: 0 }}
                 whileInView={{ opacity: 1 }}
@@ -794,7 +812,7 @@ export default async function Nosotros() {
                 href={enlaceMapa()}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={claseBoton("secundario")}
+                className={`${claseBoton("secundario")} w-full sm:flex-1`}
               >
                 Abrir en Google Maps
               </motion.a>
@@ -806,7 +824,7 @@ export default async function Nosotros() {
                 href={enlaceWaze()}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={claseBoton("secundario")}
+                className={`${claseBoton("secundario")} w-full sm:flex-1`}
               >
                 Abrir en Waze
               </motion.a>
@@ -864,7 +882,7 @@ export default async function Nosotros() {
                 Reservar ahora
               </Link>
               <a
-                href={enlaceWhatsApp()}
+                href={enlaceWhatsApp(undefined, contenidoCms?.contactoWhatsApp)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={claseBoton("texto")}

@@ -17,7 +17,7 @@ Sanity es el panel de administración de la web de Lauburu. Desde aquí cambias,
 - Los datos de capacidad, horarios, mascotas y precios que usan tanto la web como el calendario de reservas.
 - Las temporadas, festivos y noches bloqueadas del calendario de reservas.
 
-**Lo que NO se cambia desde Sanity** (son textos fijos del sitio; si necesitas modificarlos, pídelo al equipo técnico): la dirección, el número de WhatsApp y el botón del chat, el correo, las redes sociales, el número de RNT, el mapa de «Cómo llegar», los términos y condiciones, el menú de navegación y los títulos fijos de cada sección (como «Tarifas y temporadas» o «Resolvemos tus dudas»).
+**Lo que NO se cambia desde Sanity** (son textos fijos del sitio; si necesitas modificarlos, pídelo al equipo técnico): la dirección, el correo, las redes sociales, el número de RNT, la ubicación exacta (el mapa y los botones de «Cómo llegar»), los términos y condiciones, el menú de navegación y los títulos fijos de cada sección (como «Tarifas y temporadas» o «Resolvemos tus dudas»). Sí se cambian desde **Contenido del sitio** el número de WhatsApp y el video o la imagen de «Cómo llegar».
 
 > **Consejo:** trabaja desde un computador con pantalla grande. El panel está pensado para escritorio; desde el celular es incómodo editar.
 
@@ -98,7 +98,7 @@ La página de inicio está organizada en secciones, en este orden:
 | 4 | Tarifas y temporadas (tarjetas de precios y texto de acompañantes) | **Configuración y precios** |
 | 5 | Experiencias (subtítulo de la sección y tarjetas de «Vive el paisaje cafetero») | **Contenido del sitio** + **Experiencia** |
 | 6 | Galería («Así se ve Lauburu») | **Galería** |
-| 7 | Cómo llegar (mapa y dirección) | Texto fijo del sitio |
+| 7 | Cómo llegar (video o imagen, dirección y mapa) | **Contenido del sitio** + ubicación fija del sitio |
 | 8 | Preguntas frecuentes («Resolvemos tus dudas») | 7 preguntas fijas + **Pregunta frecuente** + **Configuración y precios** (horarios y mascota) |
 | 9 | Cierre («¿Listo para desconectarte?») | Texto fijo del sitio |
 
@@ -129,11 +129,12 @@ Además, **Configuración y precios**, **Temporada**, **Festivo** y **Ajuste de 
 | **Título de quiénes somos** | Título de la sección «Quiénes somos» | Ej.: «Un lugar hecho para descansar». |
 | **Historia** | Párrafos de «Quiénes somos» | Texto de la historia. **Cada salto de línea crea un párrafo nuevo**; deja una línea en blanco entre párrafos. |
 | **Imagen de quiénes somos** | Foto al lado de la historia | Foto horizontal o vertical; la web la recorta según el tamaño de pantalla. |
+| **Video o imagen de cómo llegar** | Espacio grande de la sección «Cómo llegar» | Sube un video (MP4 o WebM) o una foto que muestre cómo llegar. Si es video, se reproduce en silencio y en bucle. Si lo dejas vacío, se muestra un marcador de «video o imagen pendiente». |
 | **Subtítulo de experiencias** | Frase debajo del título de «Experiencias» | Texto breve que acompaña el título fijo «Vive el paisaje cafetero». Ej.: «Planes para complementar tu estadía en Lauburu». |
 | **Descripción del alojamiento** | — | *Hoy la web no muestra este campo* (el texto de la sección es fijo). Puedes dejarlo o escribir un borrador, pero no cambiará lo que ven los visitantes. |
 | **Foto principal del alojamiento** | Primera foto del carrusel de «El alojamiento» y foto del proceso de reserva | Tiene dos partes: **Imagen** y **Texto alternativo** (obligatorio). |
 | **Fotos complementarias del alojamiento** | Fotos siguientes del carrusel | Hasta **4 fotos**. Cada una con su **Imagen** y su **Texto alternativo** (obligatorio). |
-| **WhatsApp público** | — | *Hoy este campo no cambia el botón de WhatsApp de la web* (el número está fijado en la configuración técnica). No lo uses para actualizar el contacto. |
+| **WhatsApp público** | Botón flotante, footer y enlaces de WhatsApp | Número internacional sin símbolos ni espacios (ej.: `573115806767`). Si lo dejas vacío o inválido, la web usa el número de respaldo configurado en el código. |
 
 Así se ven las fotos del alojamiento dentro de **Contenido del sitio**:
 
@@ -142,6 +143,22 @@ Así se ven las fotos del alojamiento dentro de **Contenido del sitio**:
 Más abajo están las **fotos complementarias** y el campo **WhatsApp público**:
 
 ![Fotos complementarias y WhatsApp público en Sanity](screenshots/11-studio-contenido-whatsapp.png)
+
+### Cómo cambiar el número de WhatsApp
+
+1. Abre **Contenido del sitio**.
+2. En **WhatsApp público**, escribe el número internacional solo con dígitos, por ejemplo `573115806767`.
+3. Pulsa **Publish**.
+4. Espera unos minutos y recarga la página. El cambio se aplica al botón flotante, al footer y a todos los enlaces de WhatsApp del sitio.
+
+> **Tip:** no escribas espacios, guiones ni el signo `+`; el número debe empezar por el indicativo del país (Colombia: `57`).
+
+### Cómo cambiar el video o la imagen de «Cómo llegar»
+
+1. Abre **Contenido del sitio**.
+2. En **Video o imagen de cómo llegar**, haz clic en el campo y sube un video (MP4 o WebM) o una foto (o elige una de la biblioteca).
+3. Pulsa **Publish**.
+4. Espera unos minutos y recarga la página de inicio. El archivo se muestra en el espacio grande de la sección «Cómo llegar»; a su derecha quedan la dirección, el mapa pequeño y los botones de Google Maps y Waze.
 
 ### Cómo cambiar el título y el subtítulo de la portada
 
@@ -490,7 +507,8 @@ Es por las tarifas unificadas: los campos de precio (entre semana, fin de semana
 
 ### Quiero cambiar el número de WhatsApp, la dirección o el RNT
 
-Esos datos no se editan desde Sanity: están fijados en la configuración técnica del sitio. Solicítalo al equipo técnico.
+- **WhatsApp:** sí se cambia desde Sanity. Entra a **Contenido del sitio** → **WhatsApp público**, escribe el número internacional solo con dígitos (ej.: `573115806767`), pulsa **Publish** y espera a que la web se regenere. Se actualiza el botón flotante, el footer y todos los enlaces de WhatsApp.
+- **Dirección y RNT:** esos datos no se editan desde Sanity: están fijados en la configuración técnica del sitio. Solicítalos al equipo técnico.
 
 ### Eliminé un documento o una foto por error
 

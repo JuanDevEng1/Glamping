@@ -92,9 +92,18 @@ export const siteContent = defineType({
       validation: (rule) => rule.max(4),
     }),
     defineField({
+      name: "mediaComoLlegar",
+      title: "Video o imagen de cómo llegar",
+      description:
+        "Puedes subir un video (MP4 o WebM) o una foto que muestre cómo llegar. Se muestra en el espacio grande de la sección «Cómo llegar».",
+      type: "file",
+      options: { accept: "image/*,video/*" },
+    }),
+    defineField({
       name: "contactoWhatsApp",
       title: "WhatsApp público",
-      description: "Número internacional sin símbolos ni espacios.",
+      description:
+        "Número internacional sin símbolos ni espacios (ej.: 573115806767). Alimenta el botón flotante, el footer y todos los enlaces de WhatsApp del sitio.",
       type: "string",
     }),
   ],

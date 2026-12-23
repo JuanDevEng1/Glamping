@@ -53,8 +53,10 @@ export const siteContent = defineType({
     defineField({
       name: "imagenPortada",
       title: "Imagen de portada",
-      type: "image",
-      options: { hotspot: true },
+      description:
+        "Puedes subir una foto o un video (MP4 o WebM). El video se muestra en silencio, en bucle y como fondo de la portada.",
+      type: "file",
+      options: { accept: "image/*,video/*" },
     }),
     defineField({ name: "historiaTitulo", title: "Título de quiénes somos", type: "string" }),
     defineField({ name: "historia", title: "Historia", type: "text" }),
@@ -63,6 +65,13 @@ export const siteContent = defineType({
       title: "Imagen de quiénes somos",
       type: "image",
       options: { hotspot: true },
+    }),
+    defineField({
+      name: "subtituloExperiencias",
+      title: "Subtítulo de experiencias",
+      description:
+        "Frase que aparece debajo del título fijo «Vive el paisaje cafetero».",
+      type: "string",
     }),
     defineField({
       name: "descripcionAlojamiento",
@@ -154,7 +163,14 @@ export const experiencia = defineType({
       options: { list: ["incluido", "extra"] },
       initialValue: "extra",
     }),
-    defineField({ name: "imagen", title: "Imagen", type: "image", options: { hotspot: true } }),
+    defineField({
+      name: "imagen",
+      title: "Imagen",
+      description:
+        "Puedes subir una foto o un video (MP4 o WebM). El video se muestra en silencio y en bucle.",
+      type: "file",
+      options: { accept: "image/*,video/*" },
+    }),
   ],
 });
 

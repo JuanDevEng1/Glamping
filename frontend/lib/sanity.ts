@@ -64,10 +64,18 @@ export async function obtenerFotoPrincipalAlojamiento(): Promise<FotoPrincipalSa
 }
 
 export const queries = {
-  contenidoSitio: `*[_id == "siteContent"][0]`,
+  contenidoSitio: `*[_id == "siteContent"][0]{
+    ...,
+    "imagenPortadaUrl": imagenPortada.asset->url,
+    "imagenPortadaMime": imagenPortada.asset->mimeType
+  }`,
   galeria: `*[_type == "galeria"] | order(orden asc)`,
   inclusiones: `*[_type == "inclusion"] | order(orden asc)`,
-  experiencias: `*[_type == "experiencia"]`,
+  experiencias: `*[_type == "experiencia"]{
+    ...,
+    "imagenUrl": imagen.asset->url,
+    "imagenMime": imagen.asset->mimeType
+  }`,
   preguntas: `*[_type == "preguntaFrecuente"] | order(orden asc)`,
   configuracion: `*[_id == "configuracionGlamping"][0]`,
   temporadas: `*[_type == "temporada"]`,

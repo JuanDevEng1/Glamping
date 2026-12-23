@@ -5,6 +5,7 @@ import { Header } from "@/components/Header";
 import { trmParaCobro } from "@lauburu/backend/moneda";
 import { MonedaProvider } from "@/components/Moneda";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { obtenerWhatsAppContacto } from "@/lib/sanity";
 import { NotificacionesProvider } from "@/components/Notificaciones";
 import "./globals.css";
 
@@ -36,7 +37,7 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const trm = await trmParaCobro();
+  const [trm, whatsapp] = await Promise.all([trmParaCobro(), obtenerWhatsAppContacto()]);
   return (
     <html lang="es" className={`${lora.variable} ${poppins.variable}`}>
       <body className="flex min-h-svh flex-col font-sans text-body antialiased">
@@ -52,8 +53,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <main id="contenido" className="flex-1">
               {children}
             </main>
-            <Footer />
-            <WhatsAppButton />
+            <Footer whatsapp={whatsapp} />
+            <WhatsAppButton whatsapp={whatsapp} />
           </NotificacionesProvider>
         </MonedaProvider>
       </body>

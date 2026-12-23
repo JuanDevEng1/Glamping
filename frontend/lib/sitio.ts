@@ -26,8 +26,13 @@ export const secciones = [
   { href: "/#preguntas-frecuentes", texto: "Preguntas frecuentes" },
 ] as const;
 
-export function enlaceWhatsApp(texto = "Hola, quiero información sobre Lauburu Glamping") {
-  return `https://wa.me/${sitio.whatsapp}?text=${encodeURIComponent(texto)}`;
+export function enlaceWhatsApp(
+  texto = "Hola, quiero información sobre Lauburu Glamping",
+  whatsapp?: string | null,
+) {
+  const digitos = whatsapp?.replace(/\D/g, "") ?? "";
+  const numero = digitos.length >= 8 && digitos.length <= 15 ? digitos : sitio.whatsapp;
+  return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
 }
 
 // Coordenadas exactas del glamping (latitud, longitud).

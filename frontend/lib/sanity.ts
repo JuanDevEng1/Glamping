@@ -42,6 +42,25 @@ export type FotoPrincipalSanity = {
   alt: string;
 };
 
+export function esVideoSanity(url?: string | null, mime?: string | null) {
+  return (
+    mime?.startsWith("video/") === true || /\.(mp4|m4v|mov|webm)(\?|$)/i.test(url ?? "")
+  );
+}
+
+export async function obtenerWhatsAppContacto(): Promise<string | null> {
+  try {
+    const contenido = await sanityClient.fetch<{ contactoWhatsApp?: string } | null>(
+      `*[_id == "siteContent"][0]{contactoWhatsApp}`,
+    );
+    const numero = contenido?.contactoWhatsApp?.trim();
+    return numero ? numero : null;
+  } catch (error) {
+    console.error("No se pudo cargar el número de WhatsApp desde Sanity", error);
+    return null;
+  }
+}
+
 export async function obtenerFotoPrincipalAlojamiento(): Promise<FotoPrincipalSanity | null> {
   try {
     const contenido = await sanityClient.fetch<{
@@ -67,7 +86,9 @@ export const queries = {
   contenidoSitio: `*[_id == "siteContent"][0]{
     ...,
     "imagenPortadaUrl": imagenPortada.asset->url,
-    "imagenPortadaMime": imagenPortada.asset->mimeType
+    "imagenPortadaMime": imagenPortada.asset->mimeType,
+    "mediaComoLlegarUrl": mediaComoLlegar.asset->url,
+    "mediaComoLlegarMime": mediaComoLlegar.asset->mimeType
   }`,
   galeria: `*[_type == "galeria"] | order(orden asc)`,
   inclusiones: `*[_type == "inclusion"] | order(orden asc)`,

@@ -6,7 +6,7 @@ import { enlaceWhatsApp, navegacion, secciones, sitio } from "@/lib/sitio";
 const enlace =
   "cursor-pointer underline-offset-4 transition-colors duration-200 hover:text-miel hover:underline";
 
-export function Footer() {
+export function Footer({ whatsapp }: { whatsapp?: string | null }) {
   return (
     <footer className="on-dark rounded-t-card bg-verde pt-12 text-small text-crema md:pt-16">
       <Container className="grid gap-8 md:grid-cols-3 sm:grid-cols-2">
@@ -27,7 +27,7 @@ export function Footer() {
             <li>{sitio.direccion}</li>
             <li>
               <a
-                href={enlaceWhatsApp()}
+                href={enlaceWhatsApp(undefined, whatsapp)}
                 className={enlace}
                 target="_blank"
                 rel="noopener noreferrer"

@@ -690,6 +690,7 @@ function TarjetaCabalgata({
   error,
   cargando,
   trm,
+  whatsapp,
   onElegir,
   onQuitar,
 }: {
@@ -698,6 +699,7 @@ function TarjetaCabalgata({
   error: string | null;
   cargando: boolean;
   trm: number | null;
+  whatsapp?: string | null;
   onElegir: (eleccion: EleccionCabalgata) => void;
   onQuitar: () => void;
 }) {
@@ -763,7 +765,10 @@ function TarjetaCabalgata({
         <p className="mt-4 max-w-[65ch] text-small">
           No hay caballos disponibles en tus fechas. Escríbenos por{" "}
           <a
-            href={enlaceWhatsApp("Hola, quiero preguntar por la cabalgata en Lauburu Glamping")}
+            href={enlaceWhatsApp(
+              "Hola, quiero preguntar por la cabalgata en Lauburu Glamping",
+              whatsapp,
+            )}
             target="_blank"
             rel="noopener noreferrer"
             className={claseBoton("texto")}
@@ -1020,6 +1025,7 @@ export function FlujoReserva({
   hoy,
   paypal,
   bold,
+  whatsapp,
 }: {
   config: ConfigFlujo;
   fotoGlamping: FotoPrincipalSanity | null;
@@ -1032,6 +1038,7 @@ export function FlujoReserva({
   paypal: ClientePaypal | null;
   /** True si Bold está configurado (es la opción en pesos colombianos). */
   bold: boolean;
+  whatsapp?: string | null;
 }) {
   const router = useRouter();
   const [paso, setPaso] = useState(1);
@@ -1537,6 +1544,7 @@ export function FlujoReserva({
                     error={errorCabalgata}
                     cargando={cotizando && cabalgata !== null}
                     trm={trmValor}
+                    whatsapp={whatsapp}
                     onElegir={(e) => {
                       setErrorCabalgata(null);
                       setCabalgata(e);
@@ -2111,6 +2119,7 @@ export function FlujoReserva({
                   <a
                     href={enlaceWhatsApp(
                       `Hola, quiero pagar mi reserva ${reserva.codigo} en Lauburu Glamping`,
+                      whatsapp,
                     )}
                     target="_blank"
                     rel="noopener noreferrer"

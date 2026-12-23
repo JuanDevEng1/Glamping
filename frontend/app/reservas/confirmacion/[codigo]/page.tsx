@@ -17,7 +17,7 @@ import { PasosReserva } from "@/components/reserva/FlujoReserva";
 import { FotoPendiente, Tarjeta, claseBoton } from "@/components/ui";
 import { formatoFecha, formatoFechaCorta, formatoHora, formatoPrecio } from "@/lib/formato";
 import { enlaceWhatsApp } from "@/lib/sitio";
-import { obtenerFotoPrincipalAlojamiento } from "@/lib/sanity";
+import { obtenerFotoPrincipalAlojamiento, obtenerWhatsAppContacto } from "@/lib/sanity";
 
 // Paso 5. Solo muestra "confirmada" si la BD lo dice: el estado lo cambia únicamente el
 // webhook de la pasarela, nunca esta página ni la página de retorno.
@@ -34,10 +34,11 @@ export default async function ConfirmacionReserva({
   params: Promise<{ codigo: string }>;
 }) {
   const { codigo } = await params;
-  const [reserva, config, fotoGlamping] = await Promise.all([
+  const [reserva, config, fotoGlamping, whatsapp] = await Promise.all([
     obtenerReservaPublica(codigo),
     obtenerConfiguracion(),
     obtenerFotoPrincipalAlojamiento(),
+    obtenerWhatsAppContacto(),
   ]);
   // Un bloqueo de mantenimiento no es una reserva de un huésped: no tiene página.
   if (!reserva || reserva.origen === "mantenimiento") notFound();
@@ -221,6 +222,7 @@ export default async function ConfirmacionReserva({
                 <a
                   href={enlaceWhatsApp(
                     `Hola, tengo una pregunta sobre mi reserva ${reserva.codigo}`,
+                    whatsapp,
                   )}
                   target="_blank"
                   rel="noopener noreferrer"

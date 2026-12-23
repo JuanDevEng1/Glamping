@@ -2,10 +2,10 @@ import { IconoTDesign } from "@/components/IconoTDesign";
 import { enlaceWhatsApp } from "@/lib/sitio";
 
 // Usamos un globo de conversación; no es el logotipo oficial de WhatsApp.
-export function WhatsAppButton() {
+export function WhatsAppButton({ whatsapp }: { whatsapp?: string | null }) {
   return (
     <a
-      href={enlaceWhatsApp()}
+      href={enlaceWhatsApp(undefined, whatsapp)}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Escribir por WhatsApp"

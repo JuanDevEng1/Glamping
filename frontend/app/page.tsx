@@ -1,7 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
-import { formatoHora } from "@/lib/formato";
 import * as motion from "motion/react-client";
 import { Container } from "@/components/Container";
 import { AlojamientoCarrusel } from "@/components/AlojamientoCarrusel";
@@ -38,7 +37,7 @@ export const metadata: Metadata = {
 // TODO(cliente): confirmar la lista completa de lo que incluye la estadía.
 const incluidos = [
   "Jacuzzi privado",
-  "Malla catamarán para descansar al aire libre (hasta 180 kg)",
+  "Malla catamarán para descansar al aire libre (hasta 160 kg)",
   "Ventanal con vista a las montañas",
   "Telescopio para ver la luna y las estrellas",
   "Sala de cine en el primer piso, con proyector y pantalla de 100 pulgadas",
@@ -63,23 +62,6 @@ const galeria = [
   { foto: "Interior junto al ventanal" },
   { foto: "Niebla de la mañana en la vereda" },
 ];
-
-function respuestaPorWhatsApp(whatsapp?: string | null) {
-  return (
-    <p>
-      Escríbenos por{" "}
-      <a
-        href={enlaceWhatsApp(undefined, whatsapp)}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={claseBoton("texto")}
-      >
-        WhatsApp
-      </a>{" "}
-      y te contamos los detalles.
-    </p>
-  );
-}
 
 type ContenidoSitioCms = {
   titulo?: string;
@@ -194,73 +176,10 @@ export default async function Nosotros() {
       }))
     : galeria.map((item) => ({ ...item, imagen: undefined }));
 
-  const preguntas = [
-    {
-      pregunta: "¿A qué hora es el check-in y el check-out?",
-      respuesta: config ? (
-        <p>
-          Puedes llegar desde las {formatoHora(config.horaCheckin)} y la salida es hasta las{" "}
-          {formatoHora(config.horaCheckout)}.
-        </p>
-      ) : (
-        <p>Te confirmamos los horarios de llegada y salida al hacer tu reserva.</p>
-      ),
-    },
-    {
-      pregunta: "¿Hay parqueadero?",
-      respuesta: <p>Sí, hay espacio para 3 carros o 6 motos.</p>,
-    },
-    {
-      pregunta: "¿Puedo llevar a mi mascota?",
-      respuesta: config ? (
-        <p>
-          Sí, tu mascota es bienvenida. Tiene un valor adicional de{" "}
-          <Precio cop={config.precioMascota} trm={trmValor} /> por noche por cada mascota; lo
-          agregas al elegir los huéspedes.
-        </p>
-      ) : (
-        <p>Sí, tu mascota es bienvenida, con un valor adicional por noche.</p>
-      ),
-    },
-    {
-      pregunta: "¿Cuánto peso resiste la malla catamarán?",
-      respuesta: (
-        <p>Hasta 180 kg en total al mismo tiempo. Así la disfrutan todos con seguridad.</p>
-      ),
-    },
-    {
-      pregunta: "¿Qué clima hace y qué ropa debo llevar?",
-      // TODO(cliente): confirmar.
-      respuesta: (
-        <p>
-          Es clima de montaña: días templados y noches frías. Trae abrigo, ropa cómoda para caminar
-          y vestido de baño para el jacuzzi.
-        </p>
-      ),
-    },
-    // TODO(cliente): responder alimentos.
-    { pregunta: "¿Puedo llevar mi propia comida y bebidas?", respuesta: respuestaPorWhatsApp(contenidoCms?.contactoWhatsApp) },
-    {
-      pregunta: "¿Lauburu está registrado ante el Registro Nacional de Turismo?",
-      // Certificado de la Cámara de Comercio de Manizales. TODO(cliente): renovar antes del
-      // 31 de marzo de 2027 y actualizar esta respuesta y sitio.rnt.
-      respuesta: (
-        <p>
-          Sí. Lauburu Glamping está inscrito en el Registro Nacional de Turismo (RNT) con el número{" "}
-          {sitio.rnt}, como vivienda turística: finca turística (alojamiento rural). El registro lo
-          expidió la Cámara de Comercio de Manizales el 21 de noviembre de 2026 y está vigente hasta
-          el 31 de marzo de 2027.
-        </p>
-      ),
-    },
-  ];
-  const preguntasActivas = [
-    ...preguntas,
-    ...preguntasCms.map((item) => ({
-      pregunta: item.pregunta,
-      respuesta: <p>{item.respuesta}</p>,
-    })),
-  ];
+  const preguntasActivas = preguntasCms.map((item) => ({
+    pregunta: item.pregunta,
+    respuesta: <p>{item.respuesta}</p>,
+  }));
 
   return (
     <>
@@ -842,7 +761,22 @@ export default async function Nosotros() {
           centrado
         />
         <div className="mx-auto max-w-3xl">
-          <Faq preguntas={preguntasActivas} />
+          {preguntasActivas.length > 0 ? (
+            <Faq preguntas={preguntasActivas} />
+          ) : (
+            <p className="text-center">
+              Escríbenos por{" "}
+              <a
+                href={enlaceWhatsApp(undefined, contenidoCms?.contactoWhatsApp)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={claseBoton("texto")}
+              >
+                WhatsApp
+              </a>{" "}
+              y te contamos los detalles.
+            </p>
+          )}
         </div>
       </Seccion>
 

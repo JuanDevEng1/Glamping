@@ -1404,10 +1404,10 @@ export function FlujoReserva({
                     className="shrink-0 text-verde"
                   />
                   <span>
-                    <strong className="font-medium text-verde">Parqueadero:</strong> hay espacio
-                    para 3 carros o 6 motos.{" "}
+                    <strong className="font-medium text-verde">Parqueadero privado:</strong> espacio
+                    para máximo 2 carros o 5 motos.{" "}
                     <strong className="font-medium text-verde">Malla catamarán:</strong> resiste
-                    hasta 180 kg en total al mismo tiempo.
+                    hasta 160 kg en total al mismo tiempo.
                   </span>
                 </p>
 

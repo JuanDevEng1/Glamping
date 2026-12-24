@@ -13,7 +13,7 @@ Sanity es el panel de administración de la web de Lauburu. Desde aquí cambias,
 - Las fotos de la galería y la foto principal del alojamiento.
 - La lista de lo que está incluido en la estadía.
 - Las experiencias (por ejemplo, la cabalgata).
-- Las preguntas frecuentes que quieras añadir.
+- Las preguntas frecuentes.
 - Los datos de capacidad, horarios, mascotas y precios que usan tanto la web como el calendario de reservas.
 - Las temporadas, festivos y noches bloqueadas del calendario de reservas.
 
@@ -46,7 +46,7 @@ Al entrar verás una barra lateral titulada **Contenido** con estos documentos (
 | **Galería** | Lista | Cada foto de la sección «Así se ve Lauburu». |
 | **Inclusión del alojamiento** | Lista | Cada punto de la lista «INCLUIDO». |
 | **Experiencia** | Lista | Cada tarjeta de la sección «Vive el paisaje cafetero». |
-| **Pregunta frecuente** | Lista | Preguntas adicionales al final de las preguntas frecuentes. |
+| **Pregunta frecuente** | Lista | Todas las preguntas de la sección de preguntas frecuentes. |
 | **Temporada** | Lista | Rangos de fechas con condiciones propias para el calendario de reservas. |
 | **Festivo** | Lista | Fechas de festivos para el calendario de reservas. |
 | **Ajuste de una noche** | Lista | Excepciones para una fecha puntual: bloquear, marcar especial, etc. |
@@ -99,7 +99,7 @@ La página de inicio está organizada en secciones, en este orden:
 | 5 | Experiencias (subtítulo de la sección y tarjetas de «Vive el paisaje cafetero») | **Contenido del sitio** + **Experiencia** |
 | 6 | Galería («Así se ve Lauburu») | **Galería** |
 | 7 | Cómo llegar (video o imagen, dirección y mapa) | **Contenido del sitio** + ubicación fija del sitio |
-| 8 | Preguntas frecuentes («Resolvemos tus dudas») | 7 preguntas fijas + **Pregunta frecuente** + **Configuración y precios** (horarios y mascota) |
+| 8 | Preguntas frecuentes («Resolvemos tus dudas») | **Pregunta frecuente** |
 | 9 | Cierre («¿Listo para desconectarte?») | Texto fijo del sitio |
 
 Además, **Configuración y precios**, **Temporada**, **Festivo** y **Ajuste de una noche** alimentan el calendario y el cálculo de precios de la página de reservas (`/reservas`).
@@ -289,7 +289,7 @@ Así se ve el documento de la experiencia **cabalgata** en Sanity:
 
 ## 9. Pregunta frecuente
 
-Cada documento de **Pregunta frecuente** añade una pregunta al final de la sección **«Resolvemos tus dudas»**. Al hacer clic en una pregunta se despliega la respuesta.
+Cada documento de **Pregunta frecuente** es una pregunta de la sección **«Resolvemos tus dudas»**. Al hacer clic en una pregunta se despliega la respuesta.
 
 ![Preguntas frecuentes en la web](screenshots/08-web-preguntas.png)
 
@@ -299,21 +299,13 @@ Cada documento de **Pregunta frecuente** añade una pregunta al final de la secc
 |---|---|
 | **Pregunta** *(obligatorio)* | El texto de la pregunta. |
 | **Respuesta** *(obligatorio)* | La respuesta que se ve al desplegarla. |
-| **Orden** | Número para ordenar las preguntas añadidas de menor a mayor. |
+| **Orden** | Número para ordenar las preguntas de menor a mayor. |
 
-### Las 7 preguntas fijas
+### Todas las preguntas se editan aquí
 
-La web siempre muestra primero estas preguntas, que no se editan desde Pregunta frecuente:
+La web muestra únicamente las preguntas publicadas en **Pregunta frecuente**, ordenadas por **Orden**. Si no hay ninguna, invita al visitante a escribir por WhatsApp.
 
-1. ¿A qué hora es el check-in y el check-out? → usa **Hora de check-in** y **Hora de check-out** de Configuración y precios.
-2. ¿Hay parqueadero? → texto fijo.
-3. ¿Puedo llevar a mi mascota? → usa **Mascota por noche** de Configuración y precios.
-4. ¿Cuánto peso resiste la malla catamarán? → texto fijo.
-5. ¿Qué clima hace y qué ropa debo llevar? → texto fijo.
-6. ¿Puedo llevar mi propia comida y bebidas? → texto fijo.
-7. ¿Lauburu está registrado ante el Registro Nacional de Turismo? → texto fijo con el número de RNT.
-
-Tus preguntas de Sanity aparecen **después** de esas siete.
+Las respuestas son texto fijo: si cambias horarios o precios (mascota, niños) en **Configuración y precios**, actualiza también la pregunta correspondiente.
 
 ### Cómo agregar una pregunta frecuente
 
@@ -323,7 +315,7 @@ Tus preguntas de Sanity aparecen **después** de esas siete.
 4. Asigna un **Orden**.
 5. Pulsa **Publish**.
 
-> **Tip:** no repitas las preguntas fijas (horarios, mascota, RNT): esas ya se actualizan solas al cambiar Configuración y precios o al pedir cambios de textos fijos al equipo técnico. Usa este espacio para dudas propias del glamping: cómo llegar, qué llevar, política de cancelación, etc.
+> **Tip:** deja saltos entre los números de **Orden** (10, 20, 30…) para poder insertar preguntas sin renumerar.
 
 ---
 
@@ -351,11 +343,11 @@ Así se ve el inicio de **Configuración y precios** en Sanity:
 | **Máximo de acompañantes** | Frase «Puedes sumar hasta N acompañantes» en Tarifas y límite de personas adicionales en la reserva. Si lo pones en 0, la web oculta esa frase. | 4 |
 | **Adulto adicional por noche** | Precio del adulto adicional en la web y en la reserva. | 70000 |
 | **Niño adicional por noche** | Precio del niño adicional (4 a 11 años) en la web y en la reserva. | 50000 |
-| **Mascota por noche** | Valor por mascota en la pregunta de mascotas y en la reserva. | 70000 |
+| **Mascota por noche** | Valor por mascota en la reserva. | 70000 |
 | **Máximo de huéspedes** | Frase «Hasta N personas» en El alojamiento y validación de la reserva. | 6 |
 | **Huéspedes incluidos** | Frase «La tarifa incluye N personas» y «por noche para N personas». | 2 |
-| **Hora de check-in** | Pregunta de horarios y paso de llegada en la reserva. Formato 24 horas `HH:MM`. | 15:00 |
-| **Hora de check-out** | Pregunta de horarios y paso de salida en la reserva. Formato 24 horas `HH:MM`. | 12:00 |
+| **Hora de check-in** | Paso de llegada en la reserva. Formato 24 horas `HH:MM`. | 15:00 |
+| **Hora de check-out** | Paso de salida en la reserva. Formato 24 horas `HH:MM`. | 12:00 |
 | **Mínimo noches puente** | Noches mínimas que exige el calendario de reservas en puentes. | 2 |
 | **Minutos de reserva apartada** | Cuántos minutos se apartan las fechas mientras la persona completa el pago. | 15 |
 | **Cobrar noche de festivo como tarifa alta** | Si está activo, las noches de festivo se cobran a tarifa alta. | Activado |
@@ -381,7 +373,7 @@ Si puedes cambiar y sí surten efecto los demás datos: **máximo de acompañant
 1. Abre **Configuración y precios**.
 2. Escribe la hora en formato de 24 horas, siempre con dos puntos: por ejemplo `15:00` o `12:00`. No escribas «3 p. m.», porque el campo solo acepta `HH:MM`.
 3. Pulsa **Publish**.
-4. Revisa la pregunta «¿A qué hora es el check-in y el check-out?» en la página de inicio y la página de reservas.
+4. Revisa la página de reservas y actualiza la respuesta de «¿A qué hora es el check-in y el check-out?» en **Pregunta frecuente**.
 
 ### Cómo cambiar la capacidad (personas incluidas y acompañantes)
 
@@ -545,8 +537,8 @@ Sí. Los cambios quedan como borrador y no afectan la web hasta que pulses **Pub
 | **Galería** | Lista | Nombre interno, Imagen, Texto alternativo | Galería «Así se ve Lauburu» |
 | **Inclusión del alojamiento** | Lista | Título | Lista «INCLUIDO» en El alojamiento |
 | **Experiencia** | Lista | Nombre, Descripción | Sección «Vive el paisaje cafetero» |
-| **Pregunta frecuente** | Lista | Pregunta, Respuesta | Final de «Resolvemos tus dudas» |
-| **Configuración y precios** | Único | Varios (capacidad, horas, tarifas) | Tarifas y temporadas, El alojamiento, preguntas fijas y página de reservas |
+| **Pregunta frecuente** | Lista | Pregunta, Respuesta | «Resolvemos tus dudas» |
+| **Configuración y precios** | Único | Varios (capacidad, horas, tarifas) | Tarifas y temporadas, El alojamiento y página de reservas |
 | **Temporada** | Lista | Nombre, Primera noche, Última noche, Mínimo de noches | Calendario y precios de la reserva |
 | **Festivo** | Lista | Fecha, Nombre | Calendario de la reserva (tarifa alta) |
 | **Ajuste de una noche** | Lista | Fecha | Calendario de la reserva (bloqueo, fecha especial o precio) |

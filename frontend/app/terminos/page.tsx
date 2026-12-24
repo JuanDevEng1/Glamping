@@ -73,7 +73,7 @@ const secciones: SeccionTerminos[] = [
       {
         titulo: "Malla catamarán",
         puntos: [
-          "Pueden usarla simultáneamente hasta dos personas, con un peso combinado máximo de 180 kg.",
+          "Pueden usarla simultáneamente hasta dos personas, con un peso combinado máximo de 160 kg.",
           "No ingreses con armas, tijeras, llaves, herramientas ni otros objetos punzocortantes que puedan dañar la malla.",
           "No lleves ni consumas alimentos o bebidas en recipientes de vidrio sobre la malla.",
         ],

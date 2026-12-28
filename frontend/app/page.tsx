@@ -455,7 +455,7 @@ export default async function Nosotros() {
                 <strong className="font-medium text-verde">
                   <Precio cop={config.precioAdicionalAdulto} trm={trmValor} />
                 </strong>{" "}
-                por noche con desayuno, niños de 4 a 11 años a{" "}
+                por noche, niños de 4 a 11 años a{" "}
                 <strong className="font-medium text-verde">
                   <Precio cop={config.precioAdicionalNino} trm={trmValor} />
                 </strong>{" "}

@@ -40,7 +40,7 @@ export const configuracion = pgTable(
     precioPersonaExtra: integer().notNull(),
     /** Máximo de acompañantes sobre el grupo incluido. Los menores cuentan, aunque no pagan. */
     maxAdicionales: integer().notNull().default(4),
-    /** Por noche, con desayuno. */
+    /** Por noche, adulto adicional. */
     precioAdicionalAdulto: integer().notNull().default(70_000),
     /** Por noche, niños de 4 a 11 años. */
     precioAdicionalNino: integer().notNull().default(50_000),

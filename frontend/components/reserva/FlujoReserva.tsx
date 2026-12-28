@@ -414,9 +414,7 @@ function Desglose({ cot, trm }: { cot: Cotizacion; trm: number | null }) {
                 Cálculo: {cot.adicionales.adultos} ×{" "}
                 <Precio cop={cot.precioAdicionalAdulto} trm={trm} /> por adulto/noche × {n}{" "}
                 {n === 1 ? "noche" : "noches"}.
-                <span className="block">
-                  Tarifa configurada para adultos adicionales; incluye desayuno.
-                </span>
+                <span className="block">Tarifa configurada para adultos adicionales.</span>
               </>
             }
             cop={cot.adicionales.adultos * cot.precioAdicionalAdulto * n}
@@ -1475,7 +1473,7 @@ export function FlujoReserva({
                             precio: (
                               <>
                                 <Precio cop={config.precioAdicionalAdulto} trm={trmValor} /> por
-                                noche, con desayuno
+                                noche
                               </>
                             ),
                           },

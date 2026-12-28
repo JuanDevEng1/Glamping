@@ -49,7 +49,7 @@ const secciones: SeccionTerminos[] = [
       {
         titulo: "Elementos personales",
         parrafos: [
-          "Trae los artículos personales y de uso que necesites durante la estadía, como sábanas, cobijas, toallas, bolsas de basura, detergente, jabón lavaplatos e insumos de aseo personal o de cocina. El hospedaje no los suministra.",
+          "El alojamiento incluye sábanas, cobijas, toallas, jabón y papel higiénico. Te recomendamos traer tus artículos de aseo personal y lo que necesites para cocinar.",
         ],
       },
     ],
@@ -85,9 +85,9 @@ const secciones: SeccionTerminos[] = [
         ],
       },
       {
-        titulo: "Piscina y zonas húmedas",
+        titulo: "Jacuzzi y zonas húmedas",
         puntos: [
-          "No consumas bebidas alcohólicas dentro del agua ni ingreses vasos o platos de vidrio a la piscina o sus alrededores.",
+          "No consumas bebidas alcohólicas dentro del agua ni ingreses vasos o platos de vidrio al jacuzzi o sus alrededores.",
           "No ingreses en estado de embriaguez o con heridas abiertas.",
           "No hagas clavados ni maniobras riesgosas.",
         ],
@@ -148,7 +148,7 @@ const secciones: SeccionTerminos[] = [
         titulo: "Contacto de emergencia y derechos",
         parrafos: [
           "Si ocurre una emergencia o eventualidad de salud, autorizas al establecimiento a comunicarse con el contacto de emergencia que registraste.",
-          "Como titular, puedes conocer, actualizar o rectificar tus datos, y solicitar su supresión. El canal oficial para presentar estas solicitudes está pendiente de confirmación.",
+          "Como titular, puedes conocer, actualizar o rectificar tus datos, y solicitar su supresión. Para estas solicitudes, escríbenos a lauburuglamping@gmail.com.",
         ],
       },
     ],
@@ -167,7 +167,7 @@ const secciones: SeccionTerminos[] = [
       {
         titulo: "Servicios públicos en zona rural",
         parrafos: [
-          "Por su ubicación rural, pueden presentarse interrupciones temporales de energía, agua o internet debido al clima, mantenimiento o fallas en las redes del sector. El contrato fuente indica que estas interrupciones no generan devoluciones ni indemnizaciones; el establecimiento adelantará gestiones y pondrá a disposición las medidas de contingencia con que cuente.",
+          "Por su ubicación rural, pueden presentarse interrupciones temporales de energía, agua o internet debido al clima, mantenimiento o fallas en las redes del sector. Estas interrupciones no generan devoluciones ni indemnizaciones; adelantaremos las gestiones necesarias y pondremos a disposición las medidas de contingencia con que contemos.",
         ],
       },
       {
@@ -209,20 +209,20 @@ const secciones: SeccionTerminos[] = [
       {
         titulo: "Cancelaciones y derecho de retracto",
         parrafos: [
-          "El contrato fuente establece que las cancelaciones unilaterales no son reembolsables en dinero. Para las reservas digitales, contempla el derecho de retracto dentro de los cinco días hábiles siguientes a la compra, siempre que el check-in no esté previsto dentro de los cinco días hábiles siguientes al pago.",
+          "Las cancelaciones unilaterales no son reembolsables en dinero. Para las reservas hechas por internet aplica el derecho de retracto dentro de los cinco días hábiles siguientes a la compra, siempre que el check-in no esté previsto dentro de los cinco días hábiles siguientes al pago.",
         ],
       },
       {
         titulo: "Reprogramación por fuerza mayor",
         parrafos: [
-          "El contrato contempla la reprogramación, sujeta a disponibilidad y sin devolución de dinero, ante incapacidad médica grave u hospitalización, calamidad doméstica o fallecimiento de un familiar en primer o segundo grado de consanguinidad, o cierre total de vías decretado por una autoridad competente.",
+          "Puedes reprogramar tu reserva, sin devolución de dinero, ante incapacidad médica grave u hospitalización, calamidad doméstica o fallecimiento de un familiar en primer o segundo grado de consanguinidad, o cierre total de vías decretado por una autoridad competente. La nueva fecha debe usarse dentro de los 6 meses siguientes a la fecha original, sujeta a disponibilidad.",
           "Debes notificarlo con los soportes al establecimiento al menos 24 horas antes del ingreso. Si cambias de temporada baja a alta, debes asumir la diferencia de tarifa.",
         ],
       },
       {
         titulo: "No presentación",
         parrafos: [
-          "Si no te presentas en la fecha acordada y no acreditas una justa causa, el contrato establece una penalidad del 100 % del valor de la reserva y la liberación del inmueble.",
+          "Si no te presentas en la fecha acordada y no acreditas una justa causa, se aplicará una penalidad del 100 % del valor de la reserva y se liberará el inmueble.",
         ],
       },
     ],
@@ -233,7 +233,21 @@ const secciones: SeccionTerminos[] = [
     bloques: [
       {
         parrafos: [
-          "El incumplimiento de las obligaciones legales o de estos términos puede dar lugar a la terminación del contrato y a la solicitud de restitución del inmueble. El contrato fuente también contempla actuaciones ante conductas que alteren la tranquilidad de los vecinos o puedan constituir infracciones o delitos, de acuerdo con la normativa aplicable.",
+          "El incumplimiento de las obligaciones legales o de estos términos puede dar lugar a la terminación del contrato y a la solicitud de restitución del inmueble. También podremos actuar ante conductas que alteren la tranquilidad de los vecinos o puedan constituir infracciones o delitos, de acuerdo con la normativa aplicable.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "pagos-horarios",
+    titulo: "Pagos, horarios y cargos adicionales",
+    bloques: [
+      {
+        puntos: [
+          "El valor total de la reserva se paga al momento de reservar en el sitio web.",
+          "Entrada (check-in): desde las 3:00 p. m. Salida (check-out): hasta la 1:00 p. m.",
+          "La tarifa incluye 2 personas. Adulto adicional: $70.000 COP por noche; niños de 4 a 11 años: $50.000 COP por noche; menores de 4 años: gratis. Máximo 6 personas.",
+          "Salida tardía: si la salida se hace después de la 1:00 p. m. sin acuerdo previo, se cobrarán $70.000 COP.",
         ],
       },
     ],
@@ -315,26 +329,6 @@ export default function Terminos() {
                 </Tarjeta>
               </section>
             ))}
-
-            <aside
-              aria-labelledby="datos-por-confirmar"
-              className="rounded-card border border-miel bg-blanco p-5 md:p-6"
-            >
-              <h2 id="datos-por-confirmar" className="font-serif text-h3 text-verde">
-                Datos pendientes de confirmación
-              </h2>
-              <p className="mt-3 max-w-[65ch] text-small">
-                El contrato recibido deja sin definir los cargos por personas adicionales y salida
-                tardía, los horarios y el canal para solicitudes sobre datos personales. También
-                indica una vigencia de reprogramación de “3 a 6 meses”, sin precisar el plazo.
-                Revisa el resumen de tu reserva para conocer los horarios aplicables.
-              </p>
-              <p className="mt-3 max-w-[65ch] text-small">
-                La cláusula de pago del contrato propone un pago inicial del 50 % y un saldo
-                posterior, mientras que el proceso actual de reserva cobra el total mostrado. Por
-                esa diferencia, esa cláusula no se incluye hasta confirmar la política vigente.
-              </p>
-            </aside>
 
             <footer className="rounded-card border border-niebla bg-verde p-5 text-crema md:p-6">
               <h2 className="font-serif text-h3 text-crema">Datos del establecimiento</h2>
